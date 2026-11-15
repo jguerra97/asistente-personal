@@ -1312,14 +1312,15 @@ function renderPatrimonio(){
       <div style="margin-top:8px;padding:8px 10px;background:rgba(59,130,246,.08);border-left:2px solid var(--ac);border-radius:4px">
         <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--ac);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">Las reglas, en corto</div>
         <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu);line-height:1.7">
-          <b style="color:var(--tx)">Reservas</b> = Ahorro BI + Bantrab · lo único que sirve para sobrevivir<br>
-          <b style="color:var(--tx)">Gasto inmediato</b> = Monetaria BI + reembolsos + superávit + Lulubit · entra cuando cae, se gasta ya<br>
-          <b style="color:var(--tx)">Portafolio</b> = cartera realizable (alts + el BTC con tier) · no se toca<br>
-          <span style="color:var(--mu2)">El BTC en hold va aparte: no es cubeta, es nota al pie</span><br>
-          Meta: <b style="color:var(--tx)">${RESERVA_META_MESES} meses</b> de fijos en reservas = <b style="color:var(--tx)">${fqR(metaColchonQ)}</b> · vas en <b style="color:${cvar(s1c)}">${fqR(colchonBrutoQ)}</b> (${s1.toFixed(2)}m)<br>
-          ${excedenteQ>0
-            ? 'Arriba de la meta, el sobrante <b>es</b> el poder de abono: <b style="color:var(--gr)">'+fqR(excedenteQ)+'</b>'
-            : 'Debajo de la meta todo el excedente va a reservas · faltan <b style="color:var(--go)">'+fqR(Math.max(metaColchonQ-colchonBrutoQ,0))+'</b> para que el abono se active'}
+          <b style="color:var(--tx)">Reservas</b> = Ahorro BI + Bantrab · reservas para cubrir fijos<br>
+          <b style="color:var(--tx)">Gasto inmediato</b> = Monetaria BI + reembolsos + superávit + Lulubit · lo que se puede gastar sin restricción<br>
+          <b style="color:var(--tx)">Portafolio</b> = cartera realizable (alts + el BTC con tier) · no se toca
+          <div style="margin-top:7px;padding-top:7px;border-top:1px solid rgba(59,130,246,.25)">
+            <b style="color:var(--tx)">Fondo de reserva: ${RESERVA_META_MESES} meses</b> de fijos = <b style="color:var(--tx)">${fqR(metaColchonQ)}</b> · vas en <b style="color:${cvar(s1c)}">${fqR(colchonBrutoQ)}</b> (${s1.toFixed(2)}m)<br>
+            ${excedenteQ>0
+              ? 'Ya puedes abonar <b style="color:var(--gr)">'+fqR(excedenteQ)+'</b>'
+              : 'Faltan <b style="color:var(--go)">'+fqR(Math.max(metaColchonQ-colchonBrutoQ,0))+'</b> para empezar a abonar'}
+          </div>
         </div>
       </div>
     </div>

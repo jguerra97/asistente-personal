@@ -314,9 +314,9 @@ body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);min-heig
 <div class="resumen">
   <div class="rc"><label>Ingreso del mes</label><div class="rv g" id="r-ing">—</div><div class="rs" id="r-ing-usd">—</div></div>
   <div class="rc"><label>Ahorro BI total</label><div class="rv r" id="r-fij">—</div><div class="rs" id="r-fij-pct">—</div></div>
-  <div class="rc"><label>Excedente <span id="exc-modo-chip" onclick="toggleModoAbono()"
+  <div class="rc"><label>Excedente <span id="exc-modo-chip"
     style="font-family:'DM Mono',monospace;font-size:8px;padding:2px 6px;border-radius:4px;
-    border:1px solid var(--bd2);cursor:pointer;margin-left:5px;text-transform:none;
+    border:1px solid var(--bd2);cursor:default;margin-left:5px;text-transform:none;
     letter-spacing:0;-webkit-tap-highlight-color:transparent;user-select:none">—</span></label><div class="rv p" id="r-exc">—</div><div class="rs" id="r-exc-usd">—</div></div>
   <div class="rc"><label>Inversión cripto</label><div class="rv o" id="r-inv">—</div><div class="rs" id="r-inv-sub">DCA BTC $200 · Q1,492/mes · buffer sale del excedente</div></div>
 </div>
@@ -552,10 +552,11 @@ body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);min-heig
 <div class="fijos-list" id="fijos-list"></div>
 
 <!-- RESERVAS -->
-<div class="sec"><div class="ld" style="background:var(--pu);box-shadow:0 0 5px var(--pu)"></div><div class="lt">Reservas <span>edita el saldo actual</span></div></div>
+<div class="sec"><div class="ld" style="background:var(--pu);box-shadow:0 0 5px var(--pu)"></div><div class="lt">Reservas <span>y las otras cubetas · edita el saldo actual</span></div></div>
 <div class="col-grid" id="col-grid"></div>
-<div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);text-align:right;margin:-4px 0 6px;padding-right:2px">
-  Total: <span id="r-reservas" style="color:var(--gr);font-weight:700">—</span>
+<div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin:2px 0 10px;line-height:1.7">
+  <div style="font-size:8px;color:var(--mu2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">Meses de reserva · la única meta</div>
+  <span id="r-reservas" style="color:var(--gr);font-weight:700">—</span>
 </div>
 
 <!-- REEMBOLSOS PENDIENTES -->
@@ -754,7 +755,8 @@ body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);min-heig
       </div>
       <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--mu2);margin-top:5px;line-height:1.6">
         <b style="color:var(--gr)">Sin mínimo de abono</b> [confirmado con BI 15-oct-2026]: cualquier monto, cuando sea.<br>
-        Acumulando Q72,132/año se llega al mínimo cada ~2.3 años. Mientras tanto el bote es ahorro, no abono.
+        El número de abajo no es un bote que se guarda: es lo que hoy <b>pasa</b> de los 5 meses de reservas.<br>
+        Si las reservas caen por debajo de la meta, el poder de abono vuelve a cero solo. [v2 · 15-nov-2026]
       </div>
     </div>
     <div id="meta-abono-render"></div>
@@ -820,7 +822,12 @@ const TAB_MAP = {
   // texto clave del título → tab destino
   'Quincenas':'mes', 'Resumen del mes':'mes', 'Horas extras':'mes',
   'Patrimonio':'patrimonio',
-  'Reservas':'reservas',
+  'Reservas':'reservas', 'Cubetas':'reservas',
+  /* OJO: assignTabs() reparte las secciones leyendo el texto de .lt
+     contra estas llaves, con includes() y sensible a mayusculas. Si se
+     renombra un titulo de seccion sin tocar este mapa, el bloque entero
+     hereda el tab anterior y la pestana aparece VACIA — fue justo lo que
+     paso al renombrar "Reservas" a "Cubetas" [15-nov-2026]. */
   'Lulubit':'deudas', 'Gastos fijos':'deudas', 'Hipoteca':'deudas',
   'Capital invertido':'inv',
   'Meta de Abono':'metaabono',
@@ -1154,11 +1161,14 @@ function renderPatrimonio(){
 
   // ── BANTRAB · tres destinos, sin solapamiento ──
   // 20% refuerza el colchón de fijos · 40% liquidez inmediata · 40% reservado para la casa
+  /* MODELO v2: Bantrab ya no se parte. Entra completo a RESERVAS.
+     Las tres variables quedan para que el resto del render no se
+     rompa, pero el reparto deja de existir como concepto. */
   const _rb = repBantrab();
-  const BANT_COLCHON = _rb.col, BANT_LIQUIDA = _rb.disp, BANT_CASA = _rb.ab;
-  const bantColchonQ = bantrabQ * BANT_COLCHON;
-  const bantLiquidaQ = bantrabQ * BANT_LIQUIDA;
-  const bantCasaQ    = bantrabQ * BANT_CASA;
+  const BANT_COLCHON = 1, BANT_LIQUIDA = 0, BANT_CASA = 0;
+  const bantColchonQ = bantrabQ;
+  const bantLiquidaQ = 0;
+  const bantCasaQ    = 0;
   // 'para abonar' = lo reservado del colchon + el 40% de Bantrab
   // (excedenteQ se calcula abajo, al armar el colchon)
 
@@ -1172,25 +1182,35 @@ function renderPatrimonio(){
      abonar' como colchon VARIABLE: esta si se necesita, pero no hay
      que usarlo. El 80% restante sigue siendo hold intocado.
      [DECISION JP 14-oct-2026] */
-  const BTC_A_ABONO = repBtc();          // 15% del BTC total · 0 en "sin colchón de abono"
-  const btcAbonoQ = btcQ * BTC_A_ABONO;
-  const colchonBrutoQ = ahorroBiQ + bantColchonQ;
+  /* MODELO v2: el BTC entero es PORTAFOLIO. No respalda fijos ni
+     se aparta para abonar: si hace falta venderlo, se decide ese
+     dia con el precio de ese dia. */
+  const BTC_A_ABONO = 0;
+  const btcAbonoQ = 0;
+  /* RESERVAS = Ahorro BI + Bantrab. Solo lo que sobrevive. La
+     Monetaria salio: es caja chica, no colchon [JP 15-nov-2026]. */
+  const colchonBrutoQ = ahorroBiQ + bantrabQ;
   const excedenteQ = holguraAbono(colchonBrutoQ, FIJOS_TOTAL);
   const colchonQ = Math.max(colchonBrutoQ - excedenteQ, 0);
-  // CAPA 2 — DISPONIBLE: lo que puedo usar hoy sin tocar el colchón ni vender cripto
-  const liqInmediataQ = monetariaQ + luluQ + bantLiquidaQ + reembQ + abiUsdQ;
-  // CAPA 3 — HOLD DE BTC: el 80% del colchon de BTC. No se vende.
-  const btcHoldQ = Math.max(btcQ - btcAbonoQ, 0);
-  /* CAPA 4 — PARA ABONAR: 40% de Bantrab + el excedente del colchon
-     sobre la meta + el 20% del BTC. Es dinero destinado al objetivo,
-     no dinero comprometido: el BTC de aqui solo se vende si hace
-     falta [DECISION JP 14-oct-2026]. */
-  const paraAbonarQ = bantCasaQ + excedenteQ + btcAbonoQ;
-  // CAPA 5 — INVERSION: lo que requiere vender (alts + 25% BTC) + el hold
-  const inversionQ = criptoQ + btcHoldQ;
-  const liqRealQ  = colchonQ + liqInmediataQ + criptoQ + paraAbonarQ;  // movible
-  const liqTotalQ = liqRealQ + btcHoldQ;                             // todo sin casa
-  const activosSinCasaQ = colchonQ + liqInmediataQ + paraAbonarQ + inversionQ;
+  /* GASTO INMEDIATO = lo que entra y se gasta ya, mas la caja chica. */
+  const liqInmediataQ = luluQ + reembQ + abiUsdQ + monetariaQ;
+  // BTC hold: no es cubeta. Es una nota al pie, con su % y su cantidad.
+  const btcHoldQ = btcQ;
+  // PODER DE ABONO = lo que pasa de la meta de reservas. Nada mas.
+  // No es una cubeta aparte: ya esta dentro de colchonBrutoQ.
+  const paraAbonarQ = excedenteQ;
+  /* PORTAFOLIO = cartera realizable: alts + la fraccion de BTC que el
+     tracker marca con tier de venta. El hold queda fuera de las
+     cubetas [JP 15-nov-2026]. */
+  const inversionQ = criptoQ;
+  /* Todo lo que esta fuera de la casa: las tres cubetas MAS el hold.
+     El hold se lista aparte porque no es cubeta, pero si es patrimonio:
+     dejarlo fuera del total haria que la tabla no cuadrara con su
+     propio desglose, y el umbral de 12m se calibro con el adentro
+     [JP 15-nov-2026]. */
+  const liqRealQ  = colchonBrutoQ + liqInmediataQ + inversionQ + btcHoldQ;
+  const liqTotalQ = liqRealQ;
+  const activosSinCasaQ = liqRealQ;
   // compatibilidad con el resto del código
   const liqOperableQ = liqInmediataQ;
   const invertidaQ = inversionQ;                       // parte que requiere vender
@@ -1211,9 +1231,9 @@ function renderPatrimonio(){
   const ingresoProm = _histIng.length
     ? _histIng.reduce((a,x)=>a+x.total,0)/_histIng.length
     : ingresoMes;
-  // 1. Colchón operativo (Ahorro BI + 20% Bantrab) / fijos
-  const s1 = colchonQ/fijosMes;
-  const s1c = s1<2?'rd':(s1<COLCHON_META_MESES?'go':'gr');
+  // 1. MESES DE RESERVA (Ahorro BI + Bantrab) / fijos
+  const s1 = colchonBrutoQ/fijosMes;
+  const s1c = s1<3?'rd':(s1<RESERVA_META_MESES?'go':'gr');
   // 2. Peso hipoteca (cuota / ingreso) — ajustado a realidad
   const s2 = CUOTA/ingresoProm*100;
   const s2c = s2>48?'rd':(s2>40?'go':'gr');
@@ -1224,7 +1244,7 @@ function renderPatrimonio(){
        fijos, como si estuviera reservada para fijos. No lo esta: es
        lo que hay disponible hoy para cualquier cosa. El ratio
        enmarcaba mal el numero [DECISION JP 14-oct-2026]. */
-  // 3. Liquidez real total (todo incl. cripto / fijos)
+  // 3. Patrimonio movible (reservas + disponible + portafolio) / fijos
   const s5 = liqRealQ/fijosMes;
   const s5c = s5<5?'rd':(s5<12?'go':'gr');
   // 6. Excedente disponible (ingreso − fijos / ingreso) — lo que queda libre tras fijos
@@ -1256,8 +1276,9 @@ function renderPatrimonio(){
      es lo unico fuera del sistema bancario [DECISION JP 14-oct-2026]. */
   const reservaBancariaU = (ahorroBiQ + bantrabQ + monetariaQ + reembQ + abiUsdQ)/tc;
   const cashU = luluQ/tc;
-  const metaColchonQ = FIJOS_TOTAL*COLCHON_META_MESES;
-  const metaBiQ = FIJOS_TOTAL*AHORRO_BI_META_MESES;
+  const metaColchonQ = FIJOS_TOTAL*RESERVA_META_MESES;
+  /* v2: la meta por cuenta (Ahorro BI a 4 meses) se elimino. Hay una
+     sola meta y es sobre el total de reservas [JP 15-nov-2026]. */
 
   /* Cuanto BTC es cada rebanada. El % sobre el colchon confunde:
      '20% del colchon' es 15% del BTC total. Se muestran los dos y,
@@ -1283,20 +1304,22 @@ function renderPatrimonio(){
     <!-- PANEL DE SEMÁFOROS -->
     <div class="col-card" style="margin-bottom:12px;border-color:var(--bd2)">
       <div class="col-ttl">🚦 Indicadores de salud · decisión a tiempo</div>
-      ${semaforo(s1c,'Colchón de fijos',s1.toFixed(1)+' m',
-        `${fqR(ahorroBiQ)} Ahorro BI + ${fqR(bantColchonQ)} Bantrab 20% = ${fqR(colchonQ)} ÷ ${fqR(fijosMes)} fijos · verde a ${COLCHON_META_MESES}m (${fqR(metaColchonQ)})`)}
+      ${semaforo(s1c,'Meses de reserva',s1.toFixed(2)+' m',
+        `${fqR(ahorroBiQ)} Ahorro BI + ${fqR(bantrabQ)} Bantrab = ${fqR(colchonBrutoQ)} ÷ ${fqR(fijosMes)} fijos · verde a ${RESERVA_META_MESES}m (${fqR(metaColchonQ)})`)}
       ${semaforo(s2c,'Peso hipoteca',s2.toFixed(0)+'%',`${fqR(CUOTA)} cuota ÷ ${fqR(ingresoProm)} ingreso promedio${_histIng.length?' ('+_histIng.length+'m)':''} · 🟢<40 🟡40-48 🔴>48`)}
-      ${semaforo(s5c,'Liquidez real total',s5.toFixed(1)+' m',`${fqR(colchonQ)} colchón + ${fqR(liqInmediataQ)} disponible + ${fqR(criptoQ)} cartera + ${fqR(paraAbonarQ)} para abonar = ${fqR(liqRealQ)} ÷ ${fqR(fijosMes)} · >12m`)}
+      ${semaforo(s5c,'Patrimonio fuera de la casa',s5.toFixed(1)+' m',`${fqR(colchonBrutoQ)} reservas + ${fqR(liqInmediataQ)} gasto inmediato + ${fqR(inversionQ)} portafolio + ${fqR(btcHoldQ)} BTC hold = ${fqR(liqRealQ)} ÷ ${fqR(fijosMes)} · >12m`)}
       ${semaforo(s6c,'Excedente disponible',s6.toFixed(0)+'%',`${fqR(Math.max(ingresoMes-fijosMes,0))} libres al mes · sostiene el aporte al portafolio · >30%`)}
       <div style="margin-top:8px;padding:8px 10px;background:rgba(59,130,246,.08);border-left:2px solid var(--ac);border-radius:4px">
         <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--ac);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">Las reglas, en corto</div>
         <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu);line-height:1.7">
-          Ahorro BI solo: meta ${AHORRO_BI_META_MESES} meses · <b style="color:var(--tx)">${fqR(metaBiQ)}</b> (vas en ${fqR(ahorroBiQ)})<br>
-          Colchón = Ahorro BI + 20% Bantrab · verde a ${COLCHON_META_MESES}m · <b style="color:var(--tx)">${fqR(metaColchonQ)}</b><br>
-          Bantrab se parte ${(BANT_COLCHON*100).toFixed(BANT_CASA?0:2)}/${(BANT_LIQUIDA*100).toFixed(BANT_CASA?0:2)}/${(BANT_CASA*100).toFixed(0)} → colchón ${fqR(bantColchonQ)} · disponible ${fqR(bantLiquidaQ)} · abonar ${fqR(bantCasaQ)}
-          <span class="chip-abono-bant" onclick="toggleAbonoBant()" style="font-family:'DM Mono',monospace;font-size:8px;padding:2px 6px;border-radius:4px;border:1px solid var(--bd2);cursor:pointer;margin-left:6px;user-select:none;-webkit-tap-highlight-color:transparent">—</span>
-          ${btcAbonoQ>0||!abonoBtcOn()?`<span class="chip-abono-btc" onclick="toggleAbonoBtc()" style="font-family:'DM Mono',monospace;font-size:8px;padding:2px 6px;border-radius:4px;border:1px solid var(--bd2);cursor:pointer;margin-left:4px;user-select:none;-webkit-tap-highlight-color:transparent">—</span>`:''}<br>
-          Lo que pase de ${COLCHON_META_MESES}m pasa solo a <b style="color:var(--gr)">Para abonar</b>${excedenteQ>0?': <b style="color:var(--gr)">'+fqR(excedenteQ)+'</b> hoy':' · hoy Q0'}
+          <b style="color:var(--tx)">Reservas</b> = Ahorro BI + Bantrab · lo único que sirve para sobrevivir<br>
+          <b style="color:var(--tx)">Gasto inmediato</b> = Monetaria BI + reembolsos + superávit + Lulubit · entra cuando cae, se gasta ya<br>
+          <b style="color:var(--tx)">Portafolio</b> = cartera realizable (alts + el BTC con tier) · no se toca<br>
+          <span style="color:var(--mu2)">El BTC en hold va aparte: no es cubeta, es nota al pie</span><br>
+          Meta: <b style="color:var(--tx)">${RESERVA_META_MESES} meses</b> de fijos en reservas = <b style="color:var(--tx)">${fqR(metaColchonQ)}</b> · vas en <b style="color:${cvar(s1c)}">${fqR(colchonBrutoQ)}</b> (${s1.toFixed(2)}m)<br>
+          ${excedenteQ>0
+            ? 'Arriba de la meta, el sobrante <b>es</b> el poder de abono: <b style="color:var(--gr)">'+fqR(excedenteQ)+'</b>'
+            : 'Debajo de la meta todo el excedente va a reservas · faltan <b style="color:var(--go)">'+fqR(Math.max(metaColchonQ-colchonBrutoQ,0))+'</b> para que el abono se active'}
         </div>
       </div>
     </div>
@@ -1324,7 +1347,6 @@ function renderPatrimonio(){
       <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--mu2);letter-spacing:.08em;text-transform:uppercase;margin:6px 0 2px">Activos</div>
       ${bal('🏠 Casa','valor de mercado',casaU,'var(--gr)')}
       ${bal('📈 Cartera inversión', btcFuente!=='tracker' ? 'alts · el BTC va aparte · abre el tracker para el reparto por tiers' : (btcVendibleUsd>0 ? 'alts + BTC de los tiers · '+btcNota(btcVendibleUsd*tc) : 'alts · sin BTC vendible en los tiers'), portSinBtcU,'var(--ac)')}
-      ${btcAbonoQ>0?bal('🪙 BTC · colchón variable', btcNota(btcAbonoQ)+' ('+(BTC_A_ABONO*100).toFixed(0)+'% del colchón) · respalda el abono, no hay que usarlo',btcAbonoQ/tc,'#d97706'):''}
       ${btcHoldQ>0?bal('🔒 BTC hold', btcNota(btcHoldQ)+' · no se vende por decisión',btcHoldQ/tc,'#d97706'):''}
       ${bal('🏦 Reserva bancaria','Ahorro BI '+fqR(ahorroBiQ)+' + Bantrab '+fqR(bantrabQ)+' + Monetaria '+fqR(monetariaQ)+(reembQ>0?' + reembolsos '+fqR(reembQ):'')+(abiUsdQ>0?' + superávit '+fqR(abiUsdQ):''),reservaBancariaU,'var(--pu)')}
       ${cashU>0?bal('💵 Cash','Lulubit · lo único fuera del banco',cashU,'var(--go)'):''}
@@ -1350,21 +1372,23 @@ function renderPatrimonio(){
       ${(()=>{
         const pz=arr=>arr.filter(x=>x[1]>0).map(x=>x[0]+' '+fqR(x[1])).join(' + ') || '—';
         const capas=[
-          ['🛡️','Colch&oacute;n fijos', colchonQ, (colchonQ/FIJOS_TOTAL).toFixed(1)+' de '+COLCHON_META_MESES+' meses', 'var(--go)',
-            pz([['Ahorro BI',ahorroBiQ],['Bantrab 20%',bantColchonQ]])
-            + (excedenteQ>0 ? ' &minus; '+fqR(excedenteQ)+' de excedente → pasa a abonar'
+          ['🛡️','Reservas', colchonQ, s1.toFixed(2)+' de '+RESERVA_META_MESES+' meses de fijos', 'var(--go)',
+            pz([['Ahorro BI',ahorroBiQ],['Bantrab',bantrabQ]])
+            + (excedenteQ>0 ? ' &minus; '+fqR(excedenteQ)+' sobre la meta → poder de abono'
                             : ' &middot; faltan '+fqR(Math.max(metaColchonQ-colchonBrutoQ,0))+' para la meta')],
-          ['💵','Disponible', liqInmediataQ, 'usable hoy', 'var(--ac)',
-            pz([['Monetaria',monetariaQ],['Lulubit',luluQ],['Bantrab 40%',bantLiquidaQ],
-                ['reembolsos',reembQ],['super&aacute;vit',abiUsdQ]])],
-          ['🏠','Para abonar', paraAbonarQ, 'destinado a la hipoteca', 'var(--gr)',
-            pz([['Bantrab 40%',bantCasaQ],['excedente del colch&oacute;n',excedenteQ],
-                ['BTC '+btcQtyDe(btcAbonoQ).toFixed(5)+' ('+btcPct(btcAbonoQ).toFixed(0)+'% del total)',btcAbonoQ]])
-            + ' &middot; colch&oacute;n variable: est&aacute; si hace falta, no hay que usarlo'],
-          ['📈','Inversi&oacute;n', inversionQ, 'requiere vender', '#f5b731',
+          ['💵','Gasto inmediato', liqInmediataQ, 'entra y se gasta', 'var(--ac)',
+            pz([['Monetaria BI',monetariaQ],['reembolsos',reembQ],['super&aacute;vit vi&aacute;ticos',abiUsdQ],['Lulubit',luluQ]])
+            + ' &middot; la Monetaria es caja chica, no colch&oacute;n'],
+          ['🏠','Poder de abono', paraAbonarQ, 'lo que pasa de '+RESERVA_META_MESES+' meses', 'var(--gr)',
+            'reservas '+fqR(colchonBrutoQ)+' &minus; meta '+fqR(metaColchonQ)+' &middot; se recalcula solo, no se aparta'],
+          ['📈','Portafolio', inversionQ, 'no se toca', '#f5b731',
             pz([['alts',Math.max(criptoQ-btcVendibleUsd*tc,0)],
-                [(btcUsd>0?('BTC tiers '+btcQtyDe(btcVendibleUsd*tc).toFixed(5)+' ('+btcPct(btcVendibleUsd*tc).toFixed(0)+'%)'):'BTC'),btcVendibleUsd*tc],
-                ['BTC hold '+btcQtyDe(btcHoldQ).toFixed(5)+' ('+btcPct(btcHoldQ).toFixed(0)+'%)',btcHoldQ]])]
+                [(btcVendibleUsd>0?('BTC con tier '+btcQtyDe(btcVendibleUsd*tc).toFixed(5)):'BTC con tier'),btcVendibleUsd*tc]])
+            + (btcUsd>0 ? ' &middot; es el % que marca la pesta&ntilde;a TIERS del tracker' : '')],
+          ['🔒','BTC hold', btcHoldQ, 'fuera de las cubetas', 'var(--mu)',
+            (btcUsd>0 ? btcQtyDe(btcHoldQ).toFixed(5)+' BTC &middot; '+btcPct(btcHoldQ).toFixed(0)+'% del BTC total'
+                      : 'sin BTC registrado')
+            + ' &middot; no se vende por decisi&oacute;n; suma al patrimonio, pero no es cubeta ni poder de abono']
         ].filter(c=>c[2]>0);
         const mx=Math.max.apply(null,capas.map(c=>c[2]));
         return capas.map(c=>`<div style="margin:9px 0">
@@ -1386,7 +1410,7 @@ function renderPatrimonio(){
       <div class="col-ttl">Composici&oacute;n del patrimonio</div>
       <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu);line-height:1.7;margin-top:4px">
         Casa: ${totalActivosU>0?(casaU/totalActivosU*100).toFixed(0):0}% de activos<br>
-        Portafolio: ${totalActivosU>0?((portSinBtcU+(btcAbonoQ+btcHoldQ)/tc)/totalActivosU*100).toFixed(0):0}% &middot; Reservas: ${totalActivosU>0?((reservaBancariaU+cashU)/totalActivosU*100).toFixed(0):0}%<br>
+        Portafolio: ${totalActivosU>0?((portSinBtcU+btcHoldQ/tc)/totalActivosU*100).toFixed(0):0}% (incl. el hold) &middot; Reservas: ${totalActivosU>0?(colchonBrutoQ/tc/totalActivosU*100).toFixed(0):0}% &middot; Gasto inmediato: ${totalActivosU>0?(liqInmediataQ/tc/totalActivosU*100).toFixed(0):0}%<br>
         Apalancamiento: hipoteca = ${totalActivosU>0?(hipU/totalActivosU*100).toFixed(0):0}% de activos
       </div>
     </div>
@@ -1420,50 +1444,43 @@ const META_INVERSION = 1492.00;
 // Reparto del excedente · DOS MODOS [DECISIÓN JP 27-oct-2026]
 //   ABONO ON   45% Ahorro BI · 20% Bantrab · 25% ABONO · 10% Personal
 //   ABONO OFF  50% Ahorro BI · 25% Bantrab · 25% Personal  [29 sep 2026]
-// El dinero del abono espera en Monetaria BI (tránsito, lee 0% al colchón)
-// hasta que haya visita al banco. El 40% "abonar" de Bantrab sigue siendo
-// el pulmón de largo plazo; este reparto no lo toca.
-const EXC_SPLIT_ABONO = {bi:0.45, ban:0.20, pers:0.10, abono:0.25};
-const EXC_SPLIT_BASE  = {bi:0.50, ban:0.25, pers:0.25, abono:0.00};
-/* ── MODO DE APARTADO POR ACTIVO · sin memoria [JP 30-oct-2026] ──
-   El 20/40/40 de Bantrab y el 15% del BTC son LECTURAS del saldo, no un
-   libro de destinos: se recalculan enteros cada vez. Por eso, al abonar
-   el 40%, el 60% que quedaba se volvia a partir 20/40/40 y el colchon
-   caia sin que tocaras colchon — y reaparecia un "para abonar" sobre
-   dinero que ya no era de abono.
-   Arreglo sin memoria: el resto despues de abonar ES el 60% original,
-   asi que repartirlo 20/60 y 40/60 (1/3 y 2/3) devuelve exactamente los
-   mismos quetzales de colchon y disponible que habia antes.
-     ON      20% / 40% / 40%
-     PAGADO  33.33% / 66.67% / 0     <- el colchon NO se mueve
-   Sale de a/(a+d) y d/(a+d): si cambian los porcentajes, cuadra sola. */
-const BANT_BASE = {col:0.20, disp:0.40, ab:0.40};
-const BTC_ABONO_BASE = 0.20;          // del colchon de BTC = 15% del BTC total
+// El dinero del abono espera en Monetaria BI hasta que haya visita al
+// banco, y mientras espera SUMA a reservas: en v2 Monetaria es reserva.
+// [v2 15-nov-2026] Este reparto solo decide a que cuenta cae el excedente
+// del mes. Si el abono se activa o no lo decide la regla de 5 meses, no
+// este split.
+/* v2.1 [DECISION JP 15-nov-2026] · 50 / 35 / 15
+     50% Ahorro BI   -> reserva
+     35% Bantrab     -> reserva   (25% de ahorro + el 10% que iba a inversion)
+     15% Monetaria   -> gasto inmediato / personal
+   Ya no hay rebanada de "abono": el abono no es un destino, es lo que
+   sobra de los 5 meses y se recalcula solo. Por eso los dos splits son
+   el mismo y el toggle de abono dejo de tener sentido.
+   85% del excedente va a reservas, 15% a la caja chica. */
+const EXC_SPLIT_ABONO = {bi:0.50, ban:0.35, pers:0.15, abono:0.00};
+const EXC_SPLIT_BASE  = EXC_SPLIT_ABONO;
+/* ── HISTORIA · el 20/40/40 de Bantrab y el 15% del BTC ──
+   Existian para apartar "lo del abono" dentro de cada cuenta, y eran
+   lecturas del saldo, no un libro de destinos. Se cayeron en v2: al
+   recalcularse enteros cada vez, abonar movia el colchon sin que JP
+   tocara el colchon, y hacia falta un toggle por activo para taparlo.
+   El modelo de 5 meses no necesita nada de eso. [JP 15-nov-2026] */
+/* v2 [DECISION JP 15-nov-2026]: Bantrab ya no se parte en 20/40/40.
+   Entra completo a RESERVAS. Lo que sobra de la meta de 5 meses es
+   poder de abono, y eso se calcula sobre el total, no por cuenta. */
+const BANT_BASE = {col:1.00, disp:0.00, ab:0.00};
+const BTC_ABONO_BASE = 0;             // v2: el BTC no respalda el abono. Portafolio = no tocable.
 function _flag(k){ try{ return (JSON.parse(localStorage.getItem(LS)||'{}'))[k]!==false; }catch(e){ return true; } }
 function abonoBantOn(){ return _flag('abonoBant'); }
 function abonoBtcOn(){  return _flag('abonoBtc'); }
-function repBantrab(){
-  const A=BANT_BASE.col, D=BANT_BASE.disp;
-  return abonoBantOn() ? BANT_BASE : {col:A/(A+D), disp:D/(A+D), ab:0};
-}
-function repBtc(){ return abonoBtcOn() ? BTC_ABONO_BASE : 0; }
-function toggleAbonoBant(){ const d=ldS(); d.abonoBant=!abonoBantOn(); svS(d); recalc(); pintarAbonoChips(); }
-function toggleAbonoBtc(){  const d=ldS(); d.abonoBtc =!abonoBtcOn();  svS(d); recalc(); pintarAbonoChips(); }
-function pintarAbonoChips(){
-  [['chip-abono-bant',abonoBantOn(),'ahorrando 40% abono'],
-   ['chip-abono-btc', abonoBtcOn(), 'ahorrando 15% abono']].forEach(function(x){
-    document.querySelectorAll('#'+x[0]+', .'+x[0]).forEach(function(el){
-      const on=x[1];
-      el.textContent      = on ? x[2] : 'sin colchón de abono';
-      el.style.background = on ? 'rgba(232,121,160,.14)' : 'rgba(90,106,130,.14)';
-      el.style.color      = on ? 'var(--pk)' : 'var(--mu)';
-      el.style.borderColor= on ? 'rgba(232,121,160,.35)' : 'var(--bd2)';
-      el.title = on
-        ? 'Se aparta para abonar. Tócalo cuando ya abonaste.'
-        : 'Nada apartado · el resto se reparte sin mover el colchón. Tócalo para volver a apartar.';
-    });
-  });
-}
+/* v2: no hay repartos ni toggles. Bantrab es 100% reserva y el BTC
+   es 100% portafolio. Las funciones quedan como shim para no romper
+   los llamados viejos. */
+function repBantrab(){ return BANT_BASE; }
+function repBtc(){ return 0; }
+function toggleAbonoBant(){ /* obsoleto en v2 */ }
+function toggleAbonoBtc(){  /* obsoleto en v2 */ }
+function pintarAbonoChips(){ /* obsoleto en v2: ya no hay chips de reparto */ }
 
 function modoAbono(){
   try{ const d=JSON.parse(localStorage.getItem(LS)||'{}');
@@ -1477,21 +1494,17 @@ function repartirExcedente(exc){
   const bi = e*S.bi, ban = e*S.ban, abono = e*S.abono;
   return {bi, ban, abono, pers: e - bi - ban - abono};
 }
-function toggleModoAbono(){
-  const d = ldS(); d.modoAbono = !modoAbono(); svS(d);
-  pintarModoAbono(); recalc();
-}
+function toggleModoAbono(){ /* obsoleto en v2.1: el split ya no tiene rebanada de abono */ }
 function pintarModoAbono(){
   const el = document.getElementById('exc-modo-chip');
   if(!el) return;
-  const on = modoAbono();
-  el.textContent = on ? 'abono 25%' : 'sin abono';
-  el.style.background  = on ? 'rgba(232,121,160,.14)' : 'rgba(90,106,130,.14)';
-  el.style.color       = on ? 'var(--pk)' : 'var(--mu)';
-  el.style.borderColor = on ? 'rgba(232,121,160,.35)' : 'var(--bd2)';
-  el.title = on
-    ? 'Reparto 45/20/25/10 — el 25% se aparta para abonar. Toca para apagar.'
-    : 'Reparto 50/25/25 original. Toca para apartar 25% al abono.';
+  el.textContent = '50/35/15';
+  el.style.background  = 'rgba(90,106,130,.14)';
+  el.style.color       = 'var(--mu)';
+  el.style.borderColor = 'var(--bd2)';
+  el.style.cursor      = 'default';
+  el.title = '50% Ahorro BI · 35% Bantrab · 15% Monetaria (personal). '
+           + 'El abono no se aparta aqui: es lo que pase de 5 meses de reservas.';
 }
 
 // Legacy (mantenido para compatibilidad con renderQ antiguo)
@@ -1645,11 +1658,11 @@ function renderQCasos(r, pago, quincena){
       const _exc = (r.exc_bi||0)+(r.exc_ban||0)+(r.exc_pers||0)+(r.exc_abono||0);
       rows.push({lbl:'📊 Excedente del mes', q:_exc, c:'var(--ac)', ref:true,
                  note:'lo que sobró · se reparte abajo'});
-      rows.push({lbl:'🛡️ Ahorro BI · excedente '+pctTxt(_S.bi),  q:r.exc_bi||0,   c:'var(--gr)'});
-      rows.push({lbl:'💰 Bantrab · excedente '+pctTxt(_S.ban),    q:r.exc_ban||0,  c:'#10b981'});
+      rows.push({lbl:'🛡️ Ahorro BI · reserva '+pctTxt(_S.bi),  q:r.exc_bi||0,   c:'var(--gr)'});
+      rows.push({lbl:'🛡️ Bantrab · reserva '+pctTxt(_S.ban),    q:r.exc_ban||0,  c:'#10b981'});
       if((r.exc_abono||0)>0)
         rows.push({lbl:'🏦 Monetaria · ABONO '+pctTxt(_S.abono),  q:r.exc_abono||0, c:'var(--pk)'});
-      rows.push({lbl:'🍽️ Personal · excedente '+pctTxt(_S.pers),  q:-(r.exc_pers||0), c:'var(--mu)'});
+      rows.push({lbl:'🔧 Monetaria · personal '+pctTxt(_S.pers),  q:-(r.exc_pers||0), c:'var(--mu)'});
     }
   }
 
@@ -1766,11 +1779,15 @@ function renderCols(){
   const tf=FIJOS_TOTAL;
   const tc=ST.tc||7.75;
   const defs=[
-    {k:'emer',ttl:'💰 Ahorro BI',          meta:tf*AHORRO_BI_META_MESES, cuenta:'Ahorro BI',   col:'var(--gr)'},
-    {k:'bant',ttl:'✈️ Bantrab',            meta:30000,      cuenta:'Bantrab',     col:'var(--ac)', chip:'chip-abono-bant', chipFn:'toggleAbonoBant'},
-    {k:'buf', ttl:'🔧 Monetaria BI · caja chica',meta:3000,cuenta:'Monetaria BI',col:'var(--mu)'},
-    {k:'reimb',ttl:'💵 Reembolsos trabajo',meta:null,       cuenta:'USD cash',    col:'var(--ac)',usd:true},
-    {k:'abiUsd',ttl:'💵 Ahorro BI · USD',  meta:null,       cuenta:'Ahorro BI dólares · superávit',col:'var(--gr)',usd:true},
+    /* v2: las metas por cuenta se eliminaron. Hay una sola meta:
+       RESERVAS >= 5 meses de fijos. Partirla por cuenta era lo que
+       hacia que el dinero se moviera de un lado a otro sin servir
+       para nada [JP 15-nov-2026]. */
+    {k:'emer',ttl:'🛡️ Ahorro BI',          meta:null, cuenta:'Ahorro BI · reserva',   col:'var(--gr)'},
+    {k:'bant',ttl:'🛡️ Bantrab',            meta:null, cuenta:'Bantrab · reserva',     col:'var(--gr)'},
+    {k:'buf', ttl:'🔧 Monetaria BI',       meta:null, cuenta:'Monetaria BI · caja chica · disponible',col:'var(--ac)'},
+    {k:'reimb',ttl:'💵 Reembolsos trabajo',meta:null,       cuenta:'USD cash · disponible',    col:'var(--ac)',usd:true},
+    {k:'abiUsd',ttl:'💵 Ahorro BI · USD',  meta:null,       cuenta:'Superávit viáticos · disponible',col:'var(--gr)',usd:true},
   ];
 
   // Render cards normales
@@ -1783,14 +1800,16 @@ function renderCols(){
     return `<div class="col-card">
       <div class="col-ttl">${c.ttl}${c.chip?`<span class="${c.chip}" onclick="${c.chipFn}()" style="font-family:'DM Mono',monospace;font-size:7.5px;padding:2px 6px;border-radius:4px;border:1px solid var(--bd2);cursor:pointer;margin-left:6px;text-transform:none;letter-spacing:0;user-select:none;-webkit-tap-highlight-color:transparent">—</span>`:''}</div>
       <div class="col-cuenta">🏦 ${c.cuenta}</div>
-      <div class="col-row"><span class="col-lbl">Meta</span><span class="col-val" style="color:var(--mu)">${metaLbl}</span></div>
+      ${c.meta?`<div class="col-row"><span class="col-lbl">Meta</span><span class="col-val" style="color:var(--mu)">${metaLbl}</span></div>`:''}
       <div class="col-row"><span class="col-lbl">Actual</span><span class="col-val">${c.usd?'':''}</span></div>
       ${c.usd
         ?`<input class="col-inp" type="number" value="${val}" step="0.01" min="0" onchange="onColChange('${c.k}',this.value)" style="color:${c.col};border-color:${c.col}44;margin:4px 0">`
         :`<input class="col-inp" type="number" value="${val}" step="1" min="0" onchange="onColChange('${c.k}',this.value)" style="color:${c.col};border-color:${c.col}44;margin:4px 0">`
       }
-      <div class="col-row"><span class="col-lbl">Progreso</span><span class="col-val" style="color:${pctCol}">${pctTxt}</span></div>
-      <div class="pbar"><div class="pbar-fill" style="background:${c.col};width:${Math.min(pct,100).toFixed(1)}%"></div></div>
+      ${c.meta
+        ? `<div class="col-row"><span class="col-lbl">Progreso</span><span class="col-val" style="color:${pctCol}">${pctTxt}</span></div>
+           <div class="pbar"><div class="pbar-fill" style="background:${c.col};width:${Math.min(pct,100).toFixed(1)}%"></div></div>`
+        : `<div class="col-row"><span class="col-lbl" style="font-size:8px">${c.cuenta.indexOf('reserva')>=0?'suma a Reservas \u00b7 la meta es una sola, abajo':'no es reserva \u00b7 gasto inmediato'}</span></div>`}
     </div>`;
   }).join('');
 
@@ -1802,7 +1821,7 @@ function renderCols(){
   const btcQ   = _bdc.colchonUsd * tc;   // en reservas solo entra el colchón
   const btcOrange = '#f7931a';
   cardsHtml += `<div class="col-card" style="border-color:${btcOrange}33">
-    <div class="col-ttl" style="color:${btcOrange}">₿ BTC reserva</div>
+    <div class="col-ttl" style="color:${btcOrange}">₿ BTC · portafolio</div>
     <div class="col-cuenta">🏦 SeedSigner · HODL</div>
     <div class="col-row"><span class="col-lbl">Cantidad BTC</span>
       <span style="font-family:'DM Mono',monospace;font-size:8px;color:${_bdc.fuente==='tracker'?'var(--gr)':'var(--go)'}">${_bdc.fuente==='tracker'?'✓ del tracker':'⚠ a mano'}</span></div>
@@ -1819,11 +1838,11 @@ function renderCols(){
       <span class="col-val" style="color:${btcOrange}">$${btcUsd.toLocaleString('en-US',{maximumFractionDigits:0})}</span>
     </div>
     <div class="col-row">
-      <span class="col-lbl">Colch&oacute;n &middot; entra a reservas</span>
+      <span class="col-lbl">Hold &middot; fuera de las cubetas</span>
       <span class="col-val" style="color:${btcOrange};font-weight:700">${fq(btcQ)}</span>
     </div>
     ${_bdc.vendibleUsd>0?`<div class="col-row">
-      <span class="col-lbl" style="color:var(--mu2)">Vendible &middot; va a cartera</span>
+      <span class="col-lbl" style="color:var(--mu2)">Vendible &middot; va a portafolio</span>
       <span class="col-val" style="color:var(--mu2)">$${_bdc.vendibleUsd.toLocaleString('en-US',{maximumFractionDigits:0})} &middot; ${(_bdc.vendibleUsd/_bdc.btcUsd*100).toFixed(0)}%</span>
     </div>`:''}
   </div>`;
@@ -1831,15 +1850,28 @@ function renderCols(){
   document.getElementById('col-grid').innerHTML = cardsHtml;
   if(typeof renderPatrimonio==='function') renderPatrimonio();
 
-  // Total reservas (incluye BTC y Ahorro BI USD convertidos a Q)
+  /* v2.1 [JP 15-nov-2026]: tres cubetas, no un total revuelto.
+     RESERVAS   = Ahorro BI + Bantrab                       (sobrevivir)
+     DISPONIBLE = Monetaria + reembolsos + superavit + Lulubit (caja chica)
+     y el unico numero que manda: meses de reserva vs meta de 5. */
   const abiUsdVal = COLS.abiUsd || 0;
-  const total=COLS.emer+COLS.bant+COLS.buf+(COLS.reimb*tc)+(abiUsdVal*tc)+btcQ+(parseFloat(ST.reservaLulu)||0);
-  const reimbUSD = COLS.reimb || 0;
-  const usdTotal = reimbUSD + abiUsdVal;
-  const breakdown = btcUsd > 0
-    ? '$'+usdTotal.toFixed(0)+'USD · ₿'+btcQty.toFixed(4)
-    : '$'+usdTotal.toFixed(0)+'USD';
-  document.getElementById('r-reservas').textContent=fq(total)+' (incl. '+breakdown+')';
+  const reservasQ   = (COLS.emer||0)+(COLS.bant||0);
+  const disponibleQ = (COLS.buf||0) + (COLS.reimb||0)*tc + abiUsdVal*tc + (parseFloat(ST.reservaLulu)||0);
+  const metaResQ    = tf*RESERVA_META_MESES;
+  const mesesRes    = tf>0 ? reservasQ/tf : 0;
+  const sobra       = reservasQ - metaResQ;
+  const colMeses    = mesesRes<3 ? 'var(--rd)' : (mesesRes<RESERVA_META_MESES ? 'var(--go)' : 'var(--gr)');
+  const fqc = n => 'Q'+Math.round(n).toLocaleString('en-US');
+  const el=document.getElementById('r-reservas');
+  el.innerHTML =
+     '<span style="color:'+colMeses+'">'+mesesRes.toFixed(2)+' meses</span>'
+    +'<span style="color:var(--mu2);font-weight:400"> · reservas '+fqc(reservasQ)+' / meta '+fqc(metaResQ)+'</span>'
+    +'<br><span style="color:var(--mu2);font-weight:400;font-size:9px">'
+      +'gasto inmediato '+fqc(disponibleQ)+' · BTC en hold '+fqc(btcQ)+' va aparte · '
+      +(sobra>0
+        ? '<b style="color:var(--gr)">poder de abono '+fqc(sobra)+'</b>'
+        : 'faltan <b style="color:var(--go)">'+fqc(-sobra)+'</b> para activar el abono')
+    +'</span>';
 }
 
 // ── HIPOTECA ─────────────────────────────────────────────────────
@@ -2039,12 +2071,12 @@ function renderResumenMes(ingTotal, tf, excMes, dMes, btcQ, invRestQ, tQ1, tQ2){
       ? [{lbl:'📊 Excedente del mes', q:excBiE+excBanE+excPersE+excAbonoE, c:'var(--ac)', ref:true,
           note:'lo que sobró tras fijos, personal, ahorro e inversión'}]
       : []),
-    {lbl:'🛡️ Ahorro BI · excedente '+pctTxt(_SM.bi),  q:excBiE,        c:'var(--gr)'},
-    {lbl:'💰 Bantrab · excedente '+pctTxt(_SM.ban),    q:excBanE,       c:'#10b981'},
+    {lbl:'🛡️ Ahorro BI · reserva '+pctTxt(_SM.bi),  q:excBiE,        c:'var(--gr)'},
+    {lbl:'🛡️ Bantrab · reserva '+pctTxt(_SM.ban),    q:excBanE,       c:'#10b981'},
     ...(excAbonoE>0
       ? [{lbl:'🏦 Monetaria · ABONO '+pctTxt(_SM.abono), q:excAbonoE,   c:'var(--pk)'}]
       : []),
-    {lbl:'🍽️ Personal · excedente '+pctTxt(_SM.pers),  q:-excPersE,     c:'var(--mu)'},
+    {lbl:'🔧 Monetaria · personal '+pctTxt(_SM.pers),  q:-excPersE,     c:'var(--mu)'},
     {lbl:'₿  Exchange · inversión',         q:-(invMesQ||0),           c:invRecMes>0?'#f59e0b':'var(--go)'},
     {lbl:'─',                               q:null,               c:'',          sep:true},
     {lbl:'✅ Sin distribuir (debe ser 0)', q:sinDistE,           c:sinDistE>1?'var(--yw)':'var(--gr)', bold:true},
@@ -2440,15 +2472,27 @@ function pintarBandaSincBG(){
    ahi justamente porque se venderia si hiciera falta. El 80% hold
    no se toca.
    [DECISION JP 14-oct-2026] */
-const COLCHON_META_MESES = 5;
+const COLCHON_META_MESES = 5;   // alias historico
+/* ── MODELO DE RESERVAS v2 [DECISION JP 15-nov-2026] ──────────
+   Tres cubetas, sin fracciones de cuenta:
+     RESERVAS   = Ahorro BI + Monetaria BI + Bantrab  (sobrevivir)
+     DISPONIBLE = reembolsos + superavit + Lulubit    (gastar ya)
+     PORTAFOLIO = toda la inversion, BTC incluido     (no tocar)
+   Un solo numero manda: MESES DE RESERVA = Reservas / Fijos.
+   Debajo de la meta, todo el excedente va a reservas.
+   Arriba, el sobrante ES el poder de abono. No hay que decidir.
+   Reemplaza el reparto 20/40/40 de Bantrab y los tres umbrales
+   viejos, que escondian el 80% de Bantrab y toda la Monetaria
+   fuera de la medida de supervivencia. */
+const RESERVA_META_MESES = 5;
 /* Meta propia de Ahorro BI: 4 meses de fijos en EFECTIVO, sin depender
    de BTC ni de Bantrab. Es un piso anidado dentro del colchon de 5m.
    Antes estaba en 3 meses en la tarjeta y en 3m+15k en el resumen
    descargable: dos cifras distintas para la misma meta.
    [DECISION JP 14-oct-2026] */
-const AHORRO_BI_META_MESES = 4;
+const AHORRO_BI_META_MESES = 4;   // OBSOLETO en v2: no se usa. Se deja por compatibilidad con snapshots viejos.
 function holguraAbono(bruto, fijosMes){
-  const meta = fijosMes * COLCHON_META_MESES;
+  const meta = fijosMes * RESERVA_META_MESES;
   if(!(meta > 0)) return 0;
   return Math.max(bruto - meta, 0);
 }
@@ -2632,10 +2676,11 @@ function descargarResumen(){
   const btcQty = _bdr.qty, btcPx = _bdr.px;
   const btcUsd = _bdr.btcUsd;
   const btcQ   = _bdr.colchonUsd * tc;
-  /* RESERVA = efectivo bancario + Lulubit. El BTC NO es reserva
-     [DECISION JP 30-oct-2026]: no paga fijos si el ingreso se corta y su
-     valor depende del precio del dia. Vive en tres renglones del
-     patrimonio: cartera (25% tiers), respaldo de abono (15%) y hold (60%).
+  /* El BTC NO es reserva [DECISION JP 30-oct-2026]: no paga fijos si el
+     ingreso se corta y su valor depende del precio del dia. En v2 va
+     completo al PORTAFOLIO, en dos renglones: la parte vendible que
+     define la pestana TIERS y el hold. Ya no hay un tercer renglon de
+     "respaldo de abono": el abono sale de reservas.
      REGLAS §6 ya lo decia: "BTC LF: no es liquidez". */
   const totalRes=COLS.emer+COLS.bant+COLS.buf+(COLS.reimb*tc)+((COLS.abiUsd||0)*tc)+(parseFloat(ST.reservaLulu)||0);
   const salHip = saldoHip();
@@ -2793,7 +2838,7 @@ function descargarResumen(){
           const deltaCol = deltaIng >= 0 ? '#34d07a' : '#f25c5c';
           return '<div style="'+S.kpi+'"><span style="'+S.klbl+'">Ingreso del mes</span><span style="'+S.kval+'">'+fqR(ingActual)+'</span><span style="'+S.ksub+';color:'+deltaCol+'">'+deltaTxt+'</span></div>';
         })()
-        +'<div style="'+S.kpi+'"><span style="'+S.klbl+'">Total reservas</span><span style="'+S.kval+'">'+fqR(totalRes)+'</span><span style="'+S.ksub+'">'+fusd(totalRes)+' USD</span></div>'
+        +'<div style="'+S.kpi+'"><span style="'+S.klbl+'">Efectivo total</span><span style="'+S.kval+'">'+fqR(totalRes)+'</span><span style="'+S.ksub+'">reservas + gasto inmediato</span></div>'
         +'<div style="'+S.kpi+'"><span style="'+S.klbl+'">Invertido portafolio</span><span style="'+S.kval+'">'+(dcaTotal>0?'$'+dcaTotal.toLocaleString('en-US',{maximumFractionDigits:0}):'—')+'</span><span style="'+S.ksub+'">capital acumulado</span></div>'
       +'</div>'
     +'</div>'
@@ -2807,8 +2852,8 @@ function descargarResumen(){
          tomado del campo a mano en vez del tracker.
          Ahora cada peso aparece una sola vez [DECISION JP 14-oct-2026]. */
       const portRealU = Math.max(_bdr.realizableUsd, 0);        // alts + BTC vendible
-      const btcHoldU  = Math.max(_bdr.colchonUsd*(1-0.20), 0);  // el 80% que no se vende
-      const btcRespU  = Math.max(_bdr.colchonUsd*0.20, 0);      // colchon variable: respalda el abono
+      const btcHoldU  = Math.max(_bdr.colchonUsd, 0);           // v2: el colchon de BTC es hold completo
+      const btcRespU  = 0;                                      // v2: no hay colchon variable de BTC
       const luluU=(parseFloat(ST.reservaLulu)||0)/tc;
       // reservas bancarias puras: sin BTC y sin Lulubit
       const reservasU = Math.max((COLS.emer||0)+(COLS.bant||0)+(COLS.buf||0),0)/tc
@@ -2841,7 +2886,6 @@ function descargarResumen(){
             let h='<tr><td style="'+S.td+'font-weight:700;color:#0c4a6e;background:#f8fafc" colspan="4">Activos</td></tr>';
             h+=fila('🏠','Casa','valor de mercado · '+pctA(casaU)+' del total',casaU);
             h+=fila('📈','Cartera inversión','alts + BTC de los tiers ('+pctBtcV+'% del total) · '+pctA(portRealU),portRealU);
-            if(btcRespU>0) h+=fila('🪙','BTC · colchón variable',bNota(btcRespU)+' (20% del colchón) · respalda el abono, no hay que usarlo · '+pctA(btcRespU),btcRespU,'#d97706',true);
             if(btcHoldU>0) h+=fila('🔒','BTC hold',bNota(btcHoldU)+' · no se vende por decisión · '+pctA(btcHoldU),btcHoldU,'#d97706',true);
             h+=fila('🏦','Reserva bancaria','Ahorro BI + Bantrab + Monetaria + reembolsos + superávit · '+pctA(reservasU),reservasU);
             if(luluU>0) h+=fila('💵','Cash','Lulubit · lo único fuera del banco · '+pctA(luluU),luluU);
@@ -2856,11 +2900,11 @@ function descargarResumen(){
         +'</tbody></table>'
         +'<div style="font-size:9px;color:#a0aec0;margin-top:8px;line-height:1.5">'
         +'La casa es un valor manual. El portafolio y el BTC los publica el portfolio tracker; reservas e hipoteca se calculan aquí. '
-        +'El BTC aparece en tres renglones que suman el 100% y nunca se repiten: '
-        +(btcUsd>0?((_bdr.vendibleUsd/btcUsd*100).toFixed(0)+'% se vende por tiers, '
-           +(_bdr.colchonUsd*0.20/btcUsd*100).toFixed(0)+'% es colchón variable para abonar y '
-           +(_bdr.colchonUsd*0.80/btcUsd*100).toFixed(0)+'% es hold'):'sin BTC registrado')+'. '
-        +'Lulubit va en su propio renglón: antes se contaba también dentro de reservas.</div>'
+        +'El BTC va completo al portafolio [v2, 15-nov-2026]: '
+        +(btcUsd>0?((_bdr.vendibleUsd/btcUsd*100).toFixed(0)+'% es la parte vendible que define la pestaña TIERS y '
+           +(_bdr.colchonUsd/btcUsd*100).toFixed(0)+'% es hold'):'sin BTC registrado')+'. '
+        +'Ya no hay \"colchón variable de BTC\" para abonar: el abono sale de reservas, no del portafolio. '
+        +'Lulubit va en su propio renglón, dentro del gasto inmediato.</div>'
       +'</div>';
     })()
 
@@ -2873,19 +2917,22 @@ function descargarResumen(){
       const portTotalU=parseFloat(ST.portafolioUsd)||0;
       const _bdi=btcDesglose();
       const cripto=_bdi.realizableUsd*tc;   // solo lo vendible: el colchón va en sus propias capas
-      const _rbs=repBantrab();
-      const bantColchon=bant*_rbs.col, bantLiquida=bant*_rbs.disp, bantCasa=bant*_rbs.ab;
-      const BTC_ABONO_R=repBtc();         // ver recalc(): el BTC ya no es colchon de fijos
-      const btcAbono=btcQ*BTC_ABONO_R;
-      const colchonBruto=ahorroBi+bantColchon;   // solo efectivo bancario
+      /* MODELO v2.1 [JP 15-nov-2026]: tres cubetas, sin fracciones.
+         Reservas = Ahorro BI + Bantrab. La Monetaria es caja chica y
+         va a gasto inmediato. El portafolio es la cartera realizable;
+         el BTC en hold va aparte, como nota. */
+      const bantColchon=bant, bantLiquida=0, bantCasa=0;
+      const btcAbono=0;
+      const colchonBruto=ahorroBi+bant;          // RESERVAS
       const holgura=holguraAbono(colchonBruto, fijos);
       const colchon=Math.max(colchonBruto-holgura,0);
-      const inmediata=mon+lulu+bantLiquida+reemb+abiUsd;
-      const real=colchon+inmediata+cripto+bantCasa+holgura+btcAbono;  // para abonar = 40% Bant + holgura + 20% BTC
+      const inmediata=mon+lulu+reemb+abiUsd;     // GASTO INMEDIATO
+      const portafolio=cripto;                   // PORTAFOLIO = cartera
+      const real=colchonBruto+inmediata+portafolio+btcQ;
       const operable=inmediata;
       // valores y colores
       const c=(v,r,g)=>v<r?'#dc2626':(v<g?'#e8a020':'#059669'); // rojo/amarillo/verde
-      const s1=colchon/fijos, s1c=c(s1,2,COLCHON_META_MESES);
+      const s1=colchonBruto/fijos, s1c=c(s1,3,RESERVA_META_MESES);
       /* REGLAS §6: contra el promedio, no contra el mes [JP 30-oct-2026]. */
       const ingProm = avgNorm>0 ? avgNorm : ing;
       const s2=CUOTA/ingProm*100, s2c=s2>48?'#dc2626':(s2>40?'#e8a020':'#059669');
@@ -2896,27 +2943,27 @@ function descargarResumen(){
       return '<div class="rsec" style="'+S.sec+'">'
         +'<span style="'+S.sectl+'">Indicadores de salud · ¿cómo estoy?</span>'
         +'<table style="'+S.tbl+'"><tbody>'
-        +semRow(s1c,'Colchón de fijos',s1.toFixed(1)+' m',fqR(ahorroBi)+' Ahorro BI + '+fqR(bantColchon)+' Bantrab 20% = '+fqR(colchon)+' ÷ '+fqR(fijos)+' fijos · verde a '+COLCHON_META_MESES+'m ('+fqR(fijos*COLCHON_META_MESES)+')')
+        +semRow(s1c,'Meses de reserva',s1.toFixed(2)+' m',fqR(ahorroBi)+' Ahorro BI + '+fqR(bant)+' Bantrab = '+fqR(colchonBruto)+' ÷ '+fqR(fijos)+' fijos · verde a '+RESERVA_META_MESES+'m ('+fqR(fijos*RESERVA_META_MESES)+')')
         +semRow(s2c,'Peso hipoteca',s2.toFixed(0)+'%',fqR(CUOTA)+' cuota ÷ '+fqR(ingProm)+' ingreso promedio · REGLAS §6 · sano <40%')
-        +semRow(s5c,'Liquidez real total',s5.toFixed(1)+' m',fqR(colchon)+' colchón + '+fqR(inmediata)+' disponible + '+fqR(cripto)+' cartera + '+fqR(bantCasa+holgura+btcAbono)+' para abonar = '+fqR(real)+' ÷ '+fqR(fijos)+' · >12m')
+        +semRow(s5c,'Patrimonio fuera de la casa',s5.toFixed(1)+' m',fqR(colchonBruto)+' reservas + '+fqR(inmediata)+' gasto inmediato + '+fqR(portafolio)+' portafolio + '+fqR(btcQ)+' BTC hold = '+fqR(real)+' ÷ '+fqR(fijos)+' · >12m')
         +semRow(s6c,'Excedente disponible',s6.toFixed(0)+'%',fqR(Math.max(ing-fijos,0))+' libres al mes · es lo que sostiene el aporte al portafolio · >30%')
         +'</tbody></table>'
         +'<div style="font-size:9px;color:#a0aec0;margin-top:8px;line-height:1.5">🟢 sano · 🟡 vigilar · 🔴 actúa.</div>'
         +'<div style="margin-top:9px;padding:9px 11px;background:#f0f9ff;border-left:3px solid #0284c7;border-radius:4px">'
-        +'<div style="font-size:9px;color:#0c4a6e;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Cómo se reparte Bantrab</div>'
+        +'<div style="font-size:9px;color:#0c4a6e;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">La regla, en una línea</div>'
         +'<div style="font-size:10px;color:#1e40af;line-height:1.8">'
-        +(_rbs.col*100).toFixed(_rbs.ab?0:2)+'% → refuerza el colchón de fijos · <b>'+fqR(bantColchon)+'</b><br>'
-        +(_rbs.disp*100).toFixed(_rbs.ab?0:2)+'% → liquidez inmediata de gasto · <b>'+fqR(bantLiquida)+'</b><br>'
-        +(_rbs.ab>0
-          ? '40% → reservado para abonar la casa · <b>'+fqR(bantCasa)+'</b>'
-          : '<b style="color:#92400e">sin colchón de abono</b> · el 40% no se aparta; el resto se repartió sin mover el colchón')
+        +'Si las <b>reservas</b> llegan a <b>'+RESERVA_META_MESES+' meses de fijos ('+fqR(fijos*RESERVA_META_MESES)+')</b>, todo lo extra va a abono.<br>'
+        +'Si no, todo lo extra va a reservas.<br>'
+        +(holgura>0
+          ? '<b style="color:#059669">Poder de abono hoy: '+fqR(holgura)+'</b>'
+          : '<b style="color:#92400e">Faltan '+fqR(Math.max(fijos*RESERVA_META_MESES-colchonBruto,0))+'</b> para que el abono se active')
         +'</div>'
-        +'<div style="font-size:9px;color:#6b7280;margin-top:6px;line-height:1.5">No es regla fija, es una forma de repartir el ahorro sin que el mismo quetzal cuente dos veces.</div>'
+        +'<div style="font-size:9px;color:#6b7280;margin-top:6px;line-height:1.5">Reservas = Ahorro BI + Bantrab. La Monetaria no entra: es caja chica y se gasta. Un solo número, sin fracciones de cuenta. El poder de abono se recalcula solo: no se aparta dinero ni se decide nada.</div>'
         +'</div>'
       +'</div>';
     })()
 
-    // ── LIQUIDEZ POR INMEDIATEZ (capas) ──
+    // ── LAS TRES CUBETAS ──
     +(()=>{
       const lulu=parseFloat(ST.reservaLulu)||0;
       const ahorroBi=COLS.emer||0, bant=COLS.bant||0, mon=COLS.buf||0;
@@ -2924,29 +2971,33 @@ function descargarResumen(){
       const portTotalU=parseFloat(ST.portafolioUsd)||0;
       const _bdi=btcDesglose();
       const cripto=_bdi.realizableUsd*tc;   // solo lo vendible: el colchón va en sus propias capas
-      const _rbc=repBantrab();
-      const bantColchon=bant*_rbc.col, bantLiquida=bant*_rbc.disp, bantCasa=bant*_rbc.ab;
-      const BTC_ABONO_C = repBtc();             // ver recalc(): colchon variable, va a 'para abonar'
-      const btcAbono=btcQ*BTC_ABONO_C;
-      const colchonBruto=ahorroBi+bantColchon;
+      /* MODELO v2.1 [JP 15-nov-2026] */
+      const bantColchon=bant, bantLiquida=0, bantCasa=0;
+      const btcAbono=0;
+      const colchonBruto=ahorroBi+bant;          // RESERVAS
       const excedente=holguraAbono(colchonBruto, tf);
       const colchon=Math.max(colchonBruto-excedente,0);
-      const abonar=bantCasa+excedente+btcAbono;
-      const inmediata=mon+lulu+bantLiquida+reemb+abiUsd;
-      const real=colchon+inmediata+cripto+abonar;
-      const btcHold=btcQ-btcAbono;
+      const abonar=excedente;                    // PODER DE ABONO
+      const inmediata=mon+lulu+reemb+abiUsd;     // GASTO INMEDIATO
+      const portafolio=cripto;                   // PORTAFOLIO = cartera realizable
+      const btcHold=btcQ;                        // nota, no cubeta
+      const real=colchonBruto+inmediata+portafolio+btcHold;
       const operable=inmediata;
       return '<div class="rsec" style="'+S.sec+'">'
-        +'<span style="'+S.sectl+'">Todo lo que tienes fuera de la casa · '+fqR(real+btcHold)+'</span>'
-        +'<table style="'+S.tbl+'"><thead><tr><th style="'+S.th+'">Capa</th><th style="'+S.th+'">Qué incluye</th><th style="'+S.th+'">Acceso</th><th style="'+S.th+'">Monto</th></tr></thead><tbody>'
-        +'<tr><td style="'+S.td+'font-weight:700;color:#e8a020">🛡️ Colchón fijos</td><td style="'+S.td+'color:#888;font-size:9px">Ahorro BI '+fqR(ahorroBi)+' + 20% Bantrab '+fqR(bantColchon)+(excedente>0?(' − '+fqR(excedente)+' de excedente'):'')+'</td><td style="'+S.td+'color:#888">reservado a fijos</td><td style="'+S.td+'text-align:right;font-weight:700">'+fqR(colchon)+'</td></tr>'
-        +'<tr><td style="'+S.td+'font-weight:700;color:#059669">💵 Disponible</td><td style="'+S.td+'color:#888;font-size:9px">Monetaria '+fqR(mon)+' + Lulubit '+fqR(lulu)+' + 40% Bantrab '+fqR(bantLiquida)+' + reemb '+fqR(reemb)+' + superávit '+fqR(abiUsd)+'</td><td style="'+S.td+'color:#888">hoy</td><td style="'+S.td+'text-align:right;font-weight:700">'+fqR(inmediata)+'</td></tr>'
-        +'<tr><td style="'+S.td+'font-weight:700;color:#3182ce">📈 Cartera</td><td style="'+S.td+'color:#888;font-size:9px">alts '+fqR(Math.max(cripto-_bdi.vendibleUsd*tc,0))+(_bdi.vendibleUsd>0?(' + '+(_bdi.vendibleUsd/_bdi.btcUsd*100).toFixed(0)+'% del BTC '+fqR(_bdi.vendibleUsd*tc)):'')+'</td><td style="'+S.td+'color:#888">requiere vender</td><td style="'+S.td+'text-align:right;font-weight:700">'+fqR(cripto)+'</td></tr>'
-        +(abonar>0?'<tr><td style="'+S.td+'font-weight:700;color:#059669">🏠 Para abonar</td><td style="'+S.td+'color:#888;font-size:9px">Bantrab 40% '+fqR(bantCasa)+(excedente>0?(' + excedente '+fqR(excedente)):'')+(btcAbono>0?(' + colchón BTC '+((_bdi.px>0&&tc>0)?((btcAbono/tc/_bdi.px).toFixed(5)+' BTC '):'')+fqR(btcAbono)):'')+' · colchón variable, no hay que usarlo</td><td style="'+S.td+'color:#888">destinado a la casa</td><td style="'+S.td+'text-align:right;font-weight:700">'+fqR(abonar)+'</td></tr>':'')
-        +(btcHold>0?'<tr><td style="'+S.td+'font-weight:700;color:#d97706">🔒 Hold BTC</td><td style="'+S.td+'color:#888;font-size:9px">colchón de BTC '+fqR(btcQ)+' − '+fqR(btcAbono)+' del colchón variable</td><td style="'+S.td+'color:#888">no se vende</td><td style="'+S.td+'text-align:right;font-weight:700">'+fqR(btcHold)+'</td></tr>':'')
-        +'<tr style="border-top:2px solid #cbd5e1"><td style="'+S.td+'font-weight:700" colspan="2">TOTAL FUERA DE LA CASA</td><td style="'+S.td+'color:#888;font-size:9px">disponible '+fqR(real)+(btcHold>0?' · hold '+fqR(btcHold):'')+'</td><td style="'+S.td+'text-align:right;font-weight:700;color:#0c4a6e">'+fqR(real+btcHold)+'</td></tr>'
+        +'<span style="'+S.sectl+'">Todo lo que tienes fuera de la casa · '+fqR(real)+'</span>'
+        +'<table style="'+S.tbl+'"><thead><tr><th style="'+S.th+'">Cubeta</th><th style="'+S.th+'">Qué incluye</th><th style="'+S.th+'">Acceso</th><th style="'+S.th+'">Monto</th></tr></thead><tbody>'
+        +'<tr><td style="'+S.td+'font-weight:700;color:#e8a020">🛡️ Reservas</td><td style="'+S.td+'color:#888;font-size:9px">Ahorro BI '+fqR(ahorroBi)+' + Bantrab '+fqR(bant)+'</td><td style="'+S.td+'color:#888">'+(colchonBruto/tf).toFixed(2)+' de '+RESERVA_META_MESES+' meses</td><td style="'+S.td+'text-align:right;font-weight:700">'+fqR(colchonBruto)+'</td></tr>'
+        +'<tr><td style="'+S.td+'font-weight:700;color:#059669">💵 Gasto inmediato</td><td style="'+S.td+'color:#888;font-size:9px">Monetaria '+fqR(mon)+' + reembolsos '+fqR(reemb)+' + superávit '+fqR(abiUsd)+' + Lulubit '+fqR(lulu)+' · cuenta solo cuando ya cayó</td><td style="'+S.td+'color:#888">gastar ya</td><td style="'+S.td+'text-align:right;font-weight:700">'+fqR(inmediata)+'</td></tr>'
+        +'<tr><td style="'+S.td+'font-weight:700;color:#3182ce">📈 Portafolio</td><td style="'+S.td+'color:#888;font-size:9px">alts '+fqR(Math.max(cripto-_bdi.vendibleUsd*tc,0))+(_bdi.vendibleUsd>0?(' + BTC con tier '+fqR(_bdi.vendibleUsd*tc)):'')+' · es el % que marca la pestaña TIERS</td><td style="'+S.td+'color:#888">no se toca</td><td style="'+S.td+'text-align:right;font-weight:700">'+fqR(portafolio)+'</td></tr>'
+        +'<tr><td style="'+S.td+'font-weight:700;color:#92400e">🔒 BTC hold</td><td style="'+S.td+'color:#888;font-size:9px">'
+          +(_bdi.btcUsd>0
+            ? ((btcHold/tc/Math.max(_bdi.px,1)).toFixed(5)+' BTC · '+(_bdi.colchonUsd/_bdi.btcUsd*100).toFixed(0)+'% del BTC total · no se vende por decisión')
+            : 'sin BTC registrado')
+          +'</td><td style="'+S.td+'color:#888">fuera de las cubetas</td><td style="'+S.td+'text-align:right;font-weight:700;color:#92400e">'+fqR(btcHold)+'</td></tr>'
+        +(abonar>0?'<tr style="background:#f0fdf4"><td style="'+S.td+'font-weight:700;color:#059669">🏠 Poder de abono</td><td style="'+S.td+'color:#888;font-size:9px">reservas '+fqR(colchonBruto)+' − meta '+fqR(tf*RESERVA_META_MESES)+' · ya está dentro de Reservas, no se suma aparte</td><td style="'+S.td+'color:#888">lo que pasa de '+RESERVA_META_MESES+'m</td><td style="'+S.td+'text-align:right;font-weight:700;color:#059669">'+fqR(abonar)+'</td></tr>':'')
+        +'<tr style="border-top:2px solid #cbd5e1"><td style="'+S.td+'font-weight:700" colspan="2">TOTAL FUERA DE LA CASA</td><td style="'+S.td+'color:#888;font-size:9px">reservas + gasto inmediato + portafolio + BTC hold</td><td style="'+S.td+'text-align:right;font-weight:700;color:#0c4a6e">'+fqR(real)+'</td></tr>'
         +'</tbody></table>'
-        +'<div style="font-size:9px;color:#a0aec0;margin-top:8px;line-height:1.5">El colchón de fijos es solo efectivo bancario. Lo que pase de '+COLCHON_META_MESES+' meses pasa solo a Para abonar, junto con el 40% de Bantrab y el 20% del colchón de BTC — ese BTC está si hace falta, no hay que usarlo.</div>'
+        +'<div style="font-size:9px;color:#a0aec0;margin-top:8px;line-height:1.5">Un solo número manda: <b>meses de reserva</b>. Debajo de '+RESERVA_META_MESES+' meses todo el excedente va a reservas; arriba, el sobrante <b>es</b> el poder de abono. El poder de abono no es una cubeta aparte — es la parte de Reservas que ya pasó la meta.</div>'
       +'</div>';
     })()
 
@@ -2993,7 +3044,7 @@ function descargarResumen(){
         +'<text x="'+(W-pr)+'" y="'+(y(L.neto)-8).toFixed(1)+'" text-anchor="end" font-size="9" font-weight="700" fill="#0c4a6e" font-family="monospace">'+fqR(L.neto)+'</text>'
         +'</svg>'
         +'<table style="'+S.tbl+'"><thead><tr><th style="'+S.th+'">Mes</th><th style="'+S.th+'">Patrimonio</th>'
-        +'<th style="'+S.th+'">Hipoteca</th><th style="'+S.th+'">Colchon</th><th style="'+S.th+'">Cartera</th></tr></thead><tbody>'
+        +'<th style="'+S.th+'">Hipoteca</th><th style="'+S.th+'">Reservas</th><th style="'+S.th+'">Cartera</th></tr></thead><tbody>'
         +sn.slice(-8).map(s=>{
           const m=+s.k.split('-')[1]-1;
           return '<tr><td style="'+S.td+'">'+MS[m]+' '+s.k.split('-')[0]+'</td>'
@@ -3112,14 +3163,34 @@ function descargarResumen(){
         +'<th style="'+S.th+'">Reserva</th><th style="'+S.th+'">Institucion</th>'
         +'<th style="'+S.th+'">Saldo</th><th style="'+S.th+'">&Delta; mes</th><th style="'+S.th+'">Meta</th>'
         +'</tr></thead><tbody>'
-        +'<tr><td style="'+S.td+'">Ahorro BI</td><td style="'+S.td+'">Ahorro BI</td><td style="'+S.td+'color:#059669;font-weight:600">'+fqR(COLS.emer)+'</td>'+dCell('emer',COLS.emer)+'<td style="'+S.td+'">'+fqR(tf*AHORRO_BI_META_MESES)+'</td></tr>'
-        +'<tr><td style="'+S.td+'">Bantrab (viajes)</td><td style="'+S.td+'">Bantrab</td><td style="'+S.td+'">'+fqR(COLS.bant)+'</td>'+dCell('bant',COLS.bant)+'<td style="'+S.td+'">Q30,000</td></tr>'
-        +'<tr><td style="'+S.td+'">Buffer operativo</td><td style="'+S.td+'">Monetaria BI</td><td style="'+S.td+'">'+fqR(COLS.buf)+'</td>'+dCell('buf',COLS.buf)+'<td style="'+S.td+'">Q3,000</td></tr>'
-        +(COLS.reimb>0?'<tr><td style="'+S.td+'">Reembolsos</td><td style="'+S.td+'">USD cash</td><td style="'+S.td+'">$'+COLS.reimb.toFixed(0)+' ('+fqR(COLS.reimb*tc)+')</td>'+dCellUsd('reimb',COLS.reimb)+'<td style="'+S.td+'color:#92400e;font-size:10px">no es ahorro</td></tr>':'')
-        +((parseFloat(ST.reservaLulu)||0)>0?'<tr><td style="'+S.td+'">Cash personal</td><td style="'+S.td+'">Lulubit</td><td style="'+S.td+'">'+fqR(parseFloat(ST.reservaLulu)||0)+'</td>'+dCell('lulu',parseFloat(ST.reservaLulu)||0)+'<td style="'+S.td+'">—</td></tr>':'')
-        +('<tr><td style="'+S.td+'color:#059669">Ahorro BI · USD (superávit)</td><td style="'+S.td+'">Ahorro BI dólares</td><td style="'+S.td+'color:#059669;font-weight:600">$'+(COLS.abiUsd||0).toFixed(0)+' ('+fqR((COLS.abiUsd||0)*tc)+')</td>'+dCellUsd('abiUsd',COLS.abiUsd||0)+'<td style="'+S.td+'">—</td></tr>')
-        +'<tr><td style="'+S.td+'font-weight:700" colspan="2">Total reservas</td><td style="'+S.td+'font-weight:700;color:#0c4a6e">'+fqR(totalRes)+'</td><td style="'+S.td+'font-weight:700;color:#0c4a6e" colspan="2">$'+(totalRes/tc).toLocaleString('en-US',{maximumFractionDigits:0})+'</td></tr>'
-        +(btcQty>0?'<tr style="background:#fffbeb"><td style="'+S.td+'color:#f7931a">₿ BTC</td><td style="'+S.td+'">SeedSigner</td><td style="'+S.td+'color:#f7931a;font-weight:600">₿'+btcQty.toFixed(4)+' · '+fqR(btcUsd*tc)+'</td><td style="'+S.td+'color:#92400e;font-size:10px" colspan="2">no es reserva · va en cartera (25%), respaldo de abono (15%) y hold (60%)</td></tr>':'')
+        +'<tr><td style="'+S.td+'">Ahorro BI</td><td style="'+S.td+'">Ahorro BI</td><td style="'+S.td+'color:#059669;font-weight:600">'+fqR(COLS.emer)+'</td>'+dCell('emer',COLS.emer)+'<td style="'+S.td+'color:#6b7280;font-size:10px">sin meta propia · suma a reservas</td></tr>'
+        +'<tr><td style="'+S.td+'">Bantrab</td><td style="'+S.td+'">Bantrab</td><td style="'+S.td+'">'+fqR(COLS.bant)+'</td>'+dCell('bant',COLS.bant)+'<td style="'+S.td+'color:#6b7280;font-size:10px">sin meta propia · suma a reservas</td></tr>'
+        +'<tr><td style="'+S.td+'">Monetaria BI</td><td style="'+S.td+'">Monetaria BI</td><td style="'+S.td+'">'+fqR(COLS.buf)+'</td>'+dCell('buf',COLS.buf)+'<td style="'+S.td+'color:#92400e;font-size:10px">caja chica · gasto inmediato</td></tr>'
+        +(COLS.reimb>0?'<tr><td style="'+S.td+'">Reembolsos</td><td style="'+S.td+'">USD cash</td><td style="'+S.td+'">$'+COLS.reimb.toFixed(0)+' ('+fqR(COLS.reimb*tc)+')</td>'+dCellUsd('reimb',COLS.reimb)+'<td style="'+S.td+'color:#92400e;font-size:10px">gasto inmediato</td></tr>':'')
+        +((parseFloat(ST.reservaLulu)||0)>0?'<tr><td style="'+S.td+'">Cash personal</td><td style="'+S.td+'">Lulubit</td><td style="'+S.td+'">'+fqR(parseFloat(ST.reservaLulu)||0)+'</td>'+dCell('lulu',parseFloat(ST.reservaLulu)||0)+'<td style="'+S.td+'color:#92400e;font-size:10px">gasto inmediato</td></tr>':'')
+        +('<tr><td style="'+S.td+'color:#059669">Ahorro BI · USD (superávit)</td><td style="'+S.td+'">Ahorro BI dólares</td><td style="'+S.td+'color:#059669;font-weight:600">$'+(COLS.abiUsd||0).toFixed(0)+' ('+fqR((COLS.abiUsd||0)*tc)+')</td>'+dCellUsd('abiUsd',COLS.abiUsd||0)+'<td style="'+S.td+'color:#92400e;font-size:10px">gasto inmediato</td></tr>')
+        +(()=>{
+          /* v2.1: el total se parte en las dos cubetas de efectivo.
+             La Monetaria pasa a gasto inmediato [JP 15-nov-2026]. */
+          const _res = (COLS.emer||0)+(COLS.bant||0);
+          const _inm = (COLS.buf||0)+(COLS.reimb||0)*tc+((COLS.abiUsd||0)*tc)+(parseFloat(ST.reservaLulu)||0);
+          const _meta= tf*RESERVA_META_MESES;
+          const _mes = tf>0?_res/tf:0;
+          const _ab  = Math.max(_res-_meta,0);
+          return '<tr style="background:#f0fdf4"><td style="'+S.td+'font-weight:700;color:#065f46" colspan="2">\ud83d\udee1\ufe0f RESERVAS \u00b7 sobrevivir</td>'
+            +'<td style="'+S.td+'font-weight:700;color:#065f46">'+fqR(_res)+'</td>'
+            +'<td style="'+S.td+'font-weight:700;color:#065f46" colspan="2">'+_mes.toFixed(2)+' meses \u00b7 meta '+RESERVA_META_MESES+'m = '+fqR(_meta)+'</td></tr>'
+          +'<tr><td style="'+S.td+'font-weight:700" colspan="2">\ud83d\udcb5 Gasto inmediato</td>'
+            +'<td style="'+S.td+'font-weight:700">'+fqR(_inm)+'</td>'
+            +'<td style="'+S.td+'color:#6b7280;font-size:10px" colspan="2">Monetaria + reembolsos + super\u00e1vit + Lulubit \u00b7 ya tiene due\u00f1o este mes</td></tr>'
+          +'<tr><td style="'+S.td+'font-weight:700;color:#0c4a6e" colspan="2">Efectivo total</td>'
+            +'<td style="'+S.td+'font-weight:700;color:#0c4a6e">'+fqR(totalRes)+'</td>'
+            +'<td style="'+S.td+'font-weight:700;color:#0c4a6e" colspan="2">$'+(totalRes/tc).toLocaleString('en-US',{maximumFractionDigits:0})+'</td></tr>'
+          +'<tr style="background:'+(_ab>0?'#ecfdf5':'#fffbeb')+'"><td style="'+S.td+'font-weight:700;color:'+(_ab>0?'#065f46':'#92400e')+'" colspan="2">\ud83c\udfe0 Poder de abono</td>'
+            +'<td style="'+S.td+'font-weight:700;color:'+(_ab>0?'#065f46':'#92400e')+'">'+fqR(_ab)+'</td>'
+            +'<td style="'+S.td+'color:#6b7280;font-size:10px" colspan="2">'+(_ab>0?'reservas \u2212 '+RESERVA_META_MESES+' meses de fijos':'faltan '+fqR(_meta-_res)+' para llegar a '+RESERVA_META_MESES+'m')+'</td></tr>';
+        })()
+        +(btcQty>0?'<tr style="background:#fffbeb"><td style="'+S.td+'color:#f7931a">₿ BTC</td><td style="'+S.td+'">SeedSigner</td><td style="'+S.td+'color:#f7931a;font-weight:600">₿'+btcQty.toFixed(4)+' · '+fqR(btcUsd*tc)+'</td><td style="'+S.td+'color:#92400e;font-size:10px" colspan="2">no es reserva · va completo al portafolio (no tocable); el % vendible lo define TIERS</td></tr>':'')
       +'</tbody></table>'
       +(snapPrevR?'<div style="font-size:10px;color:#888;margin-top:6px">&Delta; comparado con el cierre anterior'+(snapPrevR.fecha?' ('+snapPrevR.fecha+')':'')+'</div>':'<div style="font-size:10px;color:#888;margin-top:6px">Sin cierre previo guardado para comparar</div>')
     +'</div>'
@@ -3308,77 +3379,83 @@ function descargarResumen(){
         +'Faltan <b>'+fqR(cargosRestantesHip(salHip))+'</b> de cargos si no abonas nada. Un abono va 100% a capital y mata esos cargos de una vez.'
       +'</div>'
 
-    // ── PODER DE ABONO · tres niveles ──
-    /* Antes era una sola cifra (Q200,891) que mezclaba lo que esta
-       destinado al abono con el techo teorico de liquidarlo todo, y
-       dejaba fuera el 20% del colchon de BTC que existe justamente
-       para respaldar el abono. Ademas calculaba los meses que quedan
-       sumando el 40% libre de Bantrab, que no es colchon: daba 3.1m
-       contra los 2.8m de la pestana. Tres niveles, un solo colchon
-       [DECISION JP 14-oct-2026]. */
+    // ── PODER DE ABONO · un nivel real y dos techos ──
+    /* v2 [DECISION JP 15-nov-2026]. Antes eran tres niveles armados con
+       fracciones de cuenta (Bantrab 40%, colchon variable de BTC). Eso se
+       fue: el poder de abono es RESERVAS menos la meta de 5 meses de
+       fijos, y nada mas. Los otros dos niveles existen solo para ver el
+       techo teorico, y cada uno dice que regla rompe. */
     +(()=>{
       const _bda=btcDesglose();
-      const criptoQ  = _bda.realizableUsd*tc;
-      const btcColVar= _bda.colchonUsd*repBtc()*tc;      // colchon variable: respalda el abono
-      const btcHoldQ = _bda.colchonUsd*(1-repBtc())*tc;
-      const _rbp=repBantrab();
-      const bant=COLS.bant||0, bant20=bant*_rbp.col, bant40=bant*_rbp.ab;
-      const emer=COLS.emer||0;
-      const excedente = holguraAbono(emer+bant20, tf);
-      const cajaQ = (COLS.buf||0) + (parseFloat(ST.reservaLulu)||0)
-                  + (COLS.reimb||0)*tc + (COLS.abiUsd||0)*tc;
-      const n1 = bant40 + excedente + btcColVar;
-      const n2 = n1 + cajaQ;
-      const n3 = n2 + criptoQ;
-      const colchonQ = emer + bant20;
-      const pct=v=> salHip>0 ? (v/salHip*100).toFixed(1)+'%' : '—';
-      /* La columna "Mínimo BI" se eliminó: no existe tal mínimo
-         [confirmado con BI 15-oct-2026]. Mientras estuvo marcaba los
-         niveles 1 y 2 como no ejecutables, que era falso [JP 30-oct]. */
+      const carteraQ  = _bda.realizableUsd*tc;          // alts + BTC de los tiers
+      const btcHoldQ  = _bda.colchonUsd*tc;             // BTC que no se vende
+      const portQ     = carteraQ + btcHoldQ;
+      const reservasQ = (COLS.emer||0)+(COLS.bant||0);   // v2.1: sin Monetaria
+      const metaQ     = tf*RESERVA_META_MESES;
+      const abonoQ    = Math.max(reservasQ-metaQ,0);
+      const faltaQ    = Math.max(metaQ-reservasQ,0);
+      const dispQ     = (COLS.buf||0) + (parseFloat(ST.reservaLulu)||0)
+                      + (COLS.reimb||0)*tc + (COLS.abiUsd||0)*tc;
+      const mesesRes  = tf>0 ? reservasQ/tf : 0;
+      const n1=abonoQ, n2=n1+dispQ, n3=n2+portQ;
+      const pct=v=> salHip>0 ? (v/salHip*100).toFixed(1)+'%' : '\u2014';
       const nivel=(n,ttl,det,v,col)=>'<tr>'
-        +'<td style="'+S.td+'font-weight:700;color:'+col+'">'+n+' · '+ttl+'</td>'
+        +'<td style="'+S.td+'font-weight:700;color:'+col+'">'+n+' \u00b7 '+ttl+'</td>'
         +'<td style="'+S.td+'color:#6b7280;font-size:10px">'+det+'</td>'
         +'<td style="'+S.td+'text-align:right;font-weight:700;color:'+col+'">'+fqR(v)+'</td>'
         +'<td style="'+S.td+'text-align:right;color:#6b7280;font-size:10px">'+pct(v)+'</td></tr>';
       return '<div class="rsec" style="'+S.sec+'">'
-        +'<span style="'+S.sectl+'">Poder de abono · del plan al techo</span>'
+        +'<span style="'+S.sectl+'">Poder de abono \u00b7 del plan al techo</span>'
+        +'<div style="padding:9px 11px;margin-bottom:9px;border-radius:4px;border-left:3px solid '
+          +(abonoQ>0?'#059669;background:#ecfdf5':'#e8a020;background:#fffbeb')
+          +';font-size:10px;line-height:1.6;color:'+(abonoQ>0?'#065f46':'#92400e')+'">'
+          +'<b>La regla, en una l\u00ednea:</b> reservas '+fqR(reservasQ)+' \u2212 '+RESERVA_META_MESES
+          +' meses de fijos '+fqR(metaQ)+' = <b>'+fqR(abonoQ)+'</b> de poder de abono. '
+          +(abonoQ>0
+            ? 'Est\u00e1s a '+mesesRes.toFixed(2)+' meses de reserva; todo lo que pasa de '+RESERVA_META_MESES+'m es abono.'
+            : 'Est\u00e1s a '+mesesRes.toFixed(2)+' meses. Faltan <b>'+fqR(faltaQ)+'</b> para llegar a '+RESERVA_META_MESES+'m; por debajo de la meta no se abona nada.')
+        +'</div>'
         +'<table style="'+S.tbl+'"><thead><tr>'
-          +'<th style="'+S.th+'">Nivel</th><th style="'+S.th+'">Qué usas</th>'
+          +'<th style="'+S.th+'">Nivel</th><th style="'+S.th+'">Qu\u00e9 usas</th>'
           +'<th style="'+S.th+'">Monto</th><th style="'+S.th+'">Del saldo</th>'
           +'</tr></thead><tbody>'
         +nivel('1','Del plan',
-            'Bantrab 40% '+fqR(bant40)
-            +(excedente>0?' + excedente del colchón '+fqR(excedente):'')
-            +(btcColVar>0?' + BTC colchón variable '+fqR(btcColVar):'')
-            +' · ya está destinado, no rompe nada', n1, '#059669')
-        +nivel('2','+ caja chica',
-            'lo anterior + Monetaria '+fqR(COLS.buf||0)+' + Lulubit '+fqR(parseFloat(ST.reservaLulu)||0)
-            +' + reembolsos '+fqR((COLS.reimb||0)*tc)+' + superávit '+fqR((COLS.abiUsd||0)*tc)
-            +' · deja Bantrab 40% libre intacto', n2, '#e8a020')
-        +nivel('3','Techo · liquidar cartera',
-            'lo anterior + toda la cartera realizable '+fqR(criptoQ)
-            +' · <b>rompe el plan de tiers</b>', n3, '#dc2626')
-        +'<tr><td style="'+S.td+'color:#6b7280" colspan="5" style="padding-top:8px">&nbsp;</td></tr>'
-        +'<tr><td style="'+S.td+'color:#dc2626">🔒 Nunca entra</td>'
-          +'<td style="'+S.td+'color:#6b7280;font-size:10px">Ahorro BI '+fqR(emer)+' + Bantrab 20% '+fqR(bant20)
-          +' (colchón de fijos) + BTC hold '+fqR(btcHoldQ)+'</td>'
-          +'<td style="'+S.td+'text-align:right;color:#a0aec0">'+fqR(colchonQ+btcHoldQ)+'</td>'
-          +'<td style="'+S.td+'" colspan="2"></td></tr>'
+            (abonoQ>0
+              ? 'el sobrante de reservas sobre la meta de '+RESERVA_META_MESES+' meses'
+              : 'reservas por debajo de la meta \u00b7 <b>no hay abono</b>')
+            +' \u00b7 no rompe nada', n1, abonoQ>0?'#059669':'#a0aec0')
+        +nivel('2','+ gasto inmediato',
+            'lo anterior + Monetaria '+fqR(COLS.buf||0)
+            +' + Lulubit '+fqR(parseFloat(ST.reservaLulu)||0)
+            +' + reembolsos '+fqR((COLS.reimb||0)*tc)
+            +' + super\u00e1vit vi\u00e1ticos '+fqR((COLS.abiUsd||0)*tc)
+            +' \u00b7 <b>deja el mes descubierto</b>: ese dinero ya tiene due\u00f1o', n2, '#e8a020')
+        +nivel('3','Techo \u00b7 liquidar portafolio',
+            'lo anterior + cartera realizable '+fqR(carteraQ)+' + BTC hold '+fqR(btcHoldQ)
+            +' \u00b7 <b>rompe el plan de tiers y la regla de no tocable</b>', n3, '#dc2626')
+        +'<tr><td style="'+S.td+'padding-top:8px" colspan="4">&nbsp;</td></tr>'
+        +'<tr><td style="'+S.td+'color:#dc2626">\ud83d\udd12 Nunca entra</td>'
+          +'<td style="'+S.td+'color:#6b7280;font-size:10px">los '+RESERVA_META_MESES+' meses de fijos \u00b7 '
+          +'Ahorro BI + Bantrab hasta '+fqR(metaQ)+'</td>'
+          +'<td style="'+S.td+'text-align:right;color:#a0aec0">'+fqR(Math.min(reservasQ,metaQ))+'</td>'
+          +'<td style="'+S.td+'"></td></tr>'
         +'</tbody></table>'
         +'<div style="margin-top:9px;padding:10px 12px;background:#ecfdf5;border-left:3px solid #059669;border-radius:4px">'
-          +'<div style="font-size:9px;color:#065f46;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Qué te queda, incluso en el nivel 3</div>'
+          +'<div style="font-size:9px;color:#065f46;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Las tres cubetas, hoy</div>'
           +'<table style="width:100%;border-collapse:collapse;font-size:10px;color:#065f46">'
-          +'<tr><td style="padding:3px 0">🛡️ Colchón de fijos · Ahorro BI + Bantrab 20%</td><td style="text-align:right;font-weight:700">'+fqR(colchonQ)+'</td></tr>'
-          +'<tr><td style="padding:3px 0">💵 Bantrab 40% · libre, no es colchón</td><td style="text-align:right;font-weight:700">'+fqR(bant40)+'</td></tr>'
-          +'<tr><td style="padding:3px 0">🔒 BTC hold · no se vende por decisión</td><td style="text-align:right;font-weight:700">'+fqR(btcHoldQ)+'</td></tr>'
+          +'<tr><td style="padding:3px 0">\ud83d\udee1\ufe0f Reservas \u00b7 Ahorro BI + Bantrab</td><td style="text-align:right;font-weight:700">'+fqR(reservasQ)+'</td></tr>'
+          +'<tr><td style="padding:3px 0">\ud83d\udcb5 Gasto inmediato \u00b7 Monetaria + reembolsos + super\u00e1vit + Lulubit</td><td style="text-align:right;font-weight:700">'+fqR(dispQ)+'</td></tr>'
+          +'<tr><td style="padding:3px 0">\ud83d\udcc8 Portafolio \u00b7 cartera realizable (alts + BTC con tier)</td><td style="text-align:right;font-weight:700">'+fqR(carteraQ)+'</td></tr>'
+          +'<tr><td style="padding:3px 0">\ud83d\udd12 BTC hold \u00b7 fuera de las cubetas</td><td style="text-align:right;font-weight:700">'+fqR(btcHoldQ)+'</td></tr>'
+          +'<tr><td style="padding:3px 0;border-top:1px solid rgba(5,150,105,.3)"><b>\ud83c\udfe0 Poder de abono</b></td><td style="text-align:right;font-weight:700;border-top:1px solid rgba(5,150,105,.3)">'+fqR(abonoQ)+'</td></tr>'
           +'</table>'
           +'<div style="font-size:9px;color:#047857;margin-top:6px;line-height:1.6">'
-          +'El colchón solo son <b>'+(tf>0?(colchonQ/tf).toFixed(1):'0')+' meses</b> de fijos — el mismo número de la pestaña Patrimonio, meta '+COLCHON_META_MESES+'m. '
-          +'El 40% de Bantrab y el hold de BTC siguen siendo tuyos pero no cuentan como colchón.'
+          +'Las reservas valen <b>'+mesesRes.toFixed(2)+' meses</b> de fijos \u2014 el mismo n\u00famero de la pesta\u00f1a Patrimonio, meta '+RESERVA_META_MESES+'m. '
+          +'El portafolio no cuenta como reserva ni como abono: el % vendible lo define la pesta\u00f1a TIERS del tracker.'
           +'</div></div>'
         +'<div style="font-size:9px;color:#a0aec0;margin-top:8px;line-height:1.6">'
-        +'<b>No hay mínimo de abono</b> [confirmado con BI 15-oct-2026]: cualquier monto, cuando sea, 100% a capital. '
-        +'La fricción real es la ventanilla — el abono se hace en persona, así que el dinero espera a que haya visita posible.'
+        +'<b>No hay m\u00ednimo de abono</b> [confirmado con BI 15-oct-2026]: cualquier monto, cuando sea, 100% a capital. '
+        +'La fricci\u00f3n real es la ventanilla \u2014 el abono se hace en persona, as\u00ed que el dinero espera a que haya visita posible.'
         +'</div>'
       +'</div>';
     })()
@@ -3430,17 +3507,25 @@ function renderMetaAbono(){
   const d = ldS();
   const metaAnual = parseFloat(d.metaAbono)||72132;
 
-  // ── FUENTES DE ABONO ──
-  // Ahorro BI en quetzales = colchón de fijos → EXCLUIDO
-  const ahorroBiQ   = (COLS.emer||0);                      // solo referencia
-  const PCT_BANTRAB = repBantrab().ab;
-  const bantrabQ    = (COLS.bant||0) * PCT_BANTRAB;         // 40% máximo
-  const monetariaQ  = (COLS.buf||0);                        // 100%
-  const personalQ   = parseFloat(ST.reservaLulu)||0;        // 100% · Lulubit
+  /* ── FUENTES DE ABONO · MODELO v2 [DECISION JP 15-nov-2026] ──
+     Ya no se abona "un % de cada cuenta". Las tres cuentas de reserva
+     se suman y lo que pase de 5 meses de fijos es el abono. El gasto
+     inmediato (reembolsos, superávit, Lulubit) NO es abono: ya tiene
+     dueno dentro del mes. */
+  const ahorroBiQ   = (COLS.emer||0);
+  const monetariaQ  = (COLS.buf||0);                        // caja chica, NO reserva
+  const bantrabQ    = (COLS.bant||0);
+  const reservasQ   = ahorroBiQ + bantrabQ;
+  const metaResQ    = FIJOS_TOTAL * RESERVA_META_MESES;
+  const mesesResQ   = FIJOS_TOTAL>0 ? reservasQ/FIJOS_TOTAL : 0;
+  const abonoQ      = Math.max(reservasQ - metaResQ, 0);
+  const faltaResQ   = Math.max(metaResQ - reservasQ, 0);
+  const personalQ   = parseFloat(ST.reservaLulu)||0;        // gasto inmediato
   const viaticosUsd = (COLS.abiUsd||0);                     // superávit
   const viaticosQ   = viaticosUsd * tc;
-  const reembUsd    = (COLS.reimb||0);                      // lo que sobra termina en superávit
+  const reembUsd    = (COLS.reimb||0);
   const reembQ      = reembUsd * tc;
+  const inmediatoQ  = monetariaQ + personalQ + viaticosQ + reembQ;
 
   const portTotalUsd = parseFloat(ST.portafolioUsd)||0;
   /* El 10% fijo que habia aqui como parte vendible del BTC no
@@ -3456,19 +3541,19 @@ function renderMetaAbono(){
 
   const saldoHipQ = (typeof salHipGlobal!=='undefined' && salHipGlobal>0) ? salHipGlobal : HIP.principal;
 
-  // efectivo disponible para abono (sin cripto)
-  const efectivoQ = bantrabQ + monetariaQ + personalQ + viaticosQ + reembQ;
-  const acumuladoAnual = efectivoQ;
+  // poder de abono real (v2): solo el sobrante de reservas sobre la meta
+  const efectivoQ = abonoQ;
+  const acumuladoAnual = abonoQ;
   const pctAnual = metaAnual>0 ? Math.min(acumuladoAnual/metaAnual*100, 100) : 0;
   const faltaAnual = Math.max(metaAnual - acumuladoAnual, 0);
   const cumplida = acumuladoAnual >= metaAnual;
   const barColorAnual = cumplida ? '#059669' : '#0284c7';
 
-  const poderTotalQ = efectivoQ + criptoRealizableQ;
+  const poderTotalQ = efectivoQ + inmediatoQ + criptoRealizableQ;
   const pctLiquidar = saldoHipQ>0 ? Math.min(poderTotalQ/saldoHipQ*100, 100) : 0;
 
-  const fq = n => 'Q'+Math.round(n).toLocaleString('en-US');
-  const fu = n => '$'+Math.round(n).toLocaleString('en-US');
+  const fq = n => (n<0?'−Q':'Q')+Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fu = n => (n<0?'−$':'$')+Math.round(Math.abs(n)).toLocaleString('en-US');
   const bar = (pct, color) => '<div style="background:#e9e5f5;border-radius:4px;height:10px;overflow:hidden;margin:6px 0"><div style="height:100%;width:'+pct.toFixed(1)+'%;background:'+color+';border-radius:4px;transition:width .3s"></div></div>';
   const fuenteRow = (icon,lbl,valQ,detalle) => '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)"><div><span style="font-size:11px">'+icon+'</span> <span style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--tx)">'+lbl+'</span>'+(detalle?'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--mu2);margin-left:16px">'+detalle+'</div>':'')+'</div><span style="font-family:\'DM Mono\',monospace;font-size:11px;font-weight:700;color:var(--tx)">'+fq(valQ)+'</span></div>';
 
@@ -3478,39 +3563,38 @@ function renderMetaAbono(){
         +'<span style="font-family:\'DM Mono\',monospace;font-size:11px;font-weight:700;color:#0284c7">🎯 Meta anual (garantizado)</span>'
         +'<span style="font-family:\'DM Mono\',monospace;font-size:14px;font-weight:800;color:'+barColorAnual+'">'+pctAnual.toFixed(0)+'%</span>'
       +'</div>'
-      +'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--mu2);margin-bottom:6px">Efectivo disponible para abono · vs meta '+fq(metaAnual)+'</div>'
+      +'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--mu2);margin-bottom:6px">Poder de abono de hoy · vs meta anual '+fq(metaAnual)+' · es un saldo, no un flujo</div>'
       +bar(pctAnual, barColorAnual)
       +'<div style="display:flex;justify-content:space-between;font-family:\'DM Mono\',monospace;font-size:10px;margin-top:4px">'
         +'<span style="color:var(--tx);font-weight:700">'+fq(acumuladoAnual)+'</span>'
         +'<span style="color:var(--mu)">'+(cumplida?'✅ Meta cumplida':'faltan '+fq(faltaAnual))+'</span>'
       +'</div>'
       +'<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)">'
-        +fuenteRow('🏦','Bantrab · 40%', bantrabQ, 'de '+fq(COLS.bant||0)+' total')
-        +fuenteRow('🏛️','Monetaria BI', monetariaQ, '100%')
-        +fuenteRow('👤','Personal · Lulubit', personalQ, '100%')
-        +fuenteRow('✈️','Superávit viáticos', viaticosQ, fu(viaticosUsd)+' USD')
-        +fuenteRow('🧾','Reembolsos', reembQ, fu(reembUsd)+' USD · lo que sobra va a superávit')
+        +fuenteRow('🛡️','Reservas · total', reservasQ, 'Ahorro BI '+fq(ahorroBiQ)+' + Bantrab '+fq(bantrabQ)+' · la Monetaria no entra: es caja chica')
+        +fuenteRow('🔒','− Meta · '+RESERVA_META_MESES+' meses de fijos', -metaResQ, 'intocable · '+fq(FIJOS_TOTAL)+' de fijos × '+RESERVA_META_MESES)
+        +fuenteRow(abonoQ>0?'🏠':'⚠️','Poder de abono', abonoQ, abonoQ>0?'el sobrante, 100% a capital':'reservas bajo la meta · no se abona')
       +'</div>'
       +'<div style="margin-top:8px;padding:8px;background:rgba(242,92,92,.08);border-radius:6px;border-left:2px solid rgba(242,92,92,.4)">'
         +'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:#f25c5c;line-height:1.5">'
-        +'🔒 Ahorro BI '+fq(ahorroBiQ)+' EXCLUIDO · colchón de fijos operativos'
+        +'💵 Gasto inmediato '+fq(inmediatoQ)+' EXCLUIDO · Monetaria + reembolsos + superávit + Lulubit ya tienen dueño este mes'
         +'</div>'
       +'</div>'
       +(()=>{
-        const bantLibre=(COLS.bant||0)*0.40, bantColch=(COLS.bant||0)*0.20;
-        const queda=ahorroBiQ+bantColch+bantLibre;
+        const queda=Math.min(reservasQ, metaResQ);
         const meses=FIJOS_TOTAL>0?queda/FIJOS_TOTAL:0;
         return '<div style="margin-top:8px;padding:10px 11px;background:rgba(52,208,122,.08);border-radius:6px;border-left:2px solid var(--gr)">'
           +'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--gr);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Qué te queda después de abonar todo</div>'
           +'<div style="font-family:\'DM Mono\',monospace;font-size:9px;color:var(--mu);line-height:1.9">'
-          +'Ahorro BI · colchón <b style="color:var(--tx);float:right">'+fq(ahorroBiQ)+'</b><br>'
-          +'Bantrab 20% · refuerzo <b style="color:var(--tx);float:right">'+fq(bantColch)+'</b><br>'
-          +'Bantrab 40% · tuyo libre <b style="color:var(--tx);float:right">'+fq(bantLibre)+'</b><br>'
+          +'Reservas hoy <b style="color:var(--tx);float:right">'+fq(reservasQ)+'</b><br>'
+          +'− lo que se abona <b style="color:var(--tx);float:right">'+fq(abonoQ)+'</b><br>'
           +'<span style="display:block;border-top:1px solid rgba(52,208,122,.3);margin-top:4px;padding-top:4px">'
           +'<b style="color:var(--gr)">Te queda</b> <b style="color:var(--gr);float:right;font-size:12px">'+fq(queda)+'</b></span>'
           +'</div>'
           +'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--mu2);margin-top:6px;line-height:1.6;clear:both">'
-          +'Equivale a '+meses.toFixed(1)+' meses de fijos. Aunque abones todo, no quedas en cero.'
+          +'Equivale a '+meses.toFixed(2)+' meses de fijos'
+          +(faltaResQ>0
+            ? ' · estás '+fq(faltaResQ)+' por debajo de la meta de '+RESERVA_META_MESES+'m, así que el abono es cero.'
+            : ' · el piso de '+RESERVA_META_MESES+' meses queda intacto por definición.')
           +'</div></div>';
       })()
     +'</div>'
@@ -3526,10 +3610,11 @@ function renderMetaAbono(){
         +'<span style="color:var(--mu)">podrías liquidar '+pctLiquidar.toFixed(1)+'% de la casa hoy</span>'
       +'</div>'
       +'<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)">'
-        +fuenteRow('💰','Efectivo disponible', efectivoQ, 'Bantrab 40% + Monetaria + Personal + Superávit + Reembolsos')
-        +fuenteRow('🪙','Cripto realizable', criptoRealizableQ, 'alts 100% + BTC 10% · '+fu(criptoRealizableUsd))
+        +fuenteRow('🏠','Poder de abono', efectivoQ, 'reservas − '+RESERVA_META_MESES+' meses de fijos')
+        +fuenteRow('💵','Gasto inmediato', inmediatoQ, 'Monetaria + reembolsos + superávit + Lulubit · romper esto deja el mes descubierto')
+        +fuenteRow('🪙','Cartera realizable', criptoRealizableQ, 'el % que define TIERS · '+fu(criptoRealizableUsd))
       +'</div>'
-      +'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--mu2);margin-top:8px;line-height:1.5">Cripto realizable = todas las alts + solo 10% del BTC. El 90% del BTC es colchón que no se vende. Ahorro BI ('+fq(ahorroBiQ)+') excluido: cubre los fijos. Bantrab solo al 40%.</div>'
+      +'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--mu2);margin-top:8px;line-height:1.5">Techo teórico: suma las tres cubetas menos el piso de '+RESERVA_META_MESES+' meses ('+fq(metaResQ)+'). Solo el primer renglón es ejecutable sin romper nada; los otros dos rompen el mes o el plan de tiers.</div>'
     +'</div>';
 }
 
@@ -4173,9 +4258,10 @@ function takeSnapshot(){
   var _casaQ = (parseFloat(ST.casaUsd)||210000)*tc;
   var _hipQ  = (typeof salHipGlobal!=='undefined' && salHipGlobal>0) ? salHipGlobal : 0;
   var _neto  = _casaQ + _realQ + _btcNoVendQ + total - _hipQ;
-  var _rbk = repBantrab();
-  var _colchon = emer + bant*_rbk.col;
-  var _inmediata = buf + lulu + bant*_rbk.disp + reimb*tc + abiUsd*tc;
+  /* v2.1 [15-nov-2026]: reservas = Ahorro BI + Bantrab. La Monetaria
+     es caja chica y va con reembolsos, superavit y Lulubit. */
+  var _colchon = emer + bant;                       // v2.1: reservas = BI + Bantrab
+  var _inmediata = buf + lulu + reimb*tc + abiUsd*tc;  // Monetaria es caja chica
 
   var snap = {v: 2, date: iso, emer: emer, bant: bant, buf: buf, reimb: reimb, abiUsd: abiUsd, lulu: lulu,
               btcQty: btcQty, btcPx: btcPx, btcQ: btcQ, total: total,

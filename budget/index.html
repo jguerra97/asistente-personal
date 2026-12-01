@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- VERSION: 2026-11-19-hipoteca-v3-tabla-BI-179-cuotas · si ves esto en el hosting, el archivo nuevo SÍ está subido -->
+<!-- VERSION: 2026-11-26-abono-300k-saldo-1133089.88-128-cuotas · si ves esto en el hosting, el archivo nuevo SÍ está subido -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -940,23 +940,31 @@ const HIP = {
   pFianza   : 0.00060625,   //  los tres suman HIP.i
   pDesempleo: 0.00044375,   //
   i         : 0.00605,      // 7.2600% anual · costo de cargar el saldo
-  nTotal    : 179,          // última cuota: 179 = 15/02/2041 [DATO · tabla BI 19-nov-2026]
-  cuota1YM  : '2026-04',    // cuota 1 = 15/04/2026
+  nTotal    : 128,          // última cuota: 128 = 15/10/2036 [DATO · tabla BI 26-nov-2026]
+  cuota1YM  : '2026-03',    // cuota 1 = 04/03/2026 [DATO · estado de cuenta BI]
   // minAbono ELIMINADO [JP 15-oct-2026]: BI recibe cualquier monto cuando sea.
-  // ANCLA DURA: saldo DESPUÉS de la cuota 8 (15/11/2026), leído de la tabla
-  // (interés de la cuota 9 / 0.005). Las cuotas 1-8 son historia cerrada;
-  // marcar o desmarcar solo mueve el saldo de la cuota 9 en adelante.
-  anclaCuota:        8,
-  anclaSaldo: 1437910.00    // [DATO 19-nov-2026 · tabla de amortización BI]
+  // ANCLA DURA: saldo DESPUÉS del abono de Q300,000 del 26/11/2026.
+  // Las cuotas 1-9 son historia cerrada; marcar o desmarcar solo mueve
+  // el saldo de la cuota 10 en adelante.
+  anclaCuota:        9,
+  anclaSaldo: 1133089.88,   // [DATO 26-nov-2026 · estado de cuenta BI]
+  // Abonos YA reflejados en el ancla. Se muestran, no se restan otra vez.
+  abonosEnAncla: [{amt:300000, fecha:'2026-11-26', nota:'préstamo mamá · 0%'}],
+  // La cuota 10 (15/12/2026) es excepcional: BI la cobra SIN interés porque
+  // el abono del 26/11 lo absorbió. Total Q6,770.06 en vez de Q13,959.61.
+  cuotaExcepcion: {ym:'2026-12', total:6770.06, capital:4819.36, interes:0,
+                   fianza:871.73, desempleo:638.07}
 };
 const CUOTA = HIP.cuotaTotal;
 
 // -- NUMERO DE CUOTA <-> MES -- cuota 1 = 15/04/2026 · cuota 179 = 15/02/2041
-function cuotaNum(ym){                 // '2026-12' -> 9
-  return (+ym.slice(0,4)-2026)*12 + (+ym.slice(5,7)-4) + 1;
+// base = mes absoluto de la cuota 1, leido de HIP.cuota1YM
+function _base(){ return (+HIP.cuota1YM.slice(0,4))*12 + (+HIP.cuota1YM.slice(5,7)-1); }
+function cuotaNum(ym){                 // '2026-12' -> 10
+  return ((+ym.slice(0,4))*12 + (+ym.slice(5,7)-1)) - _base() + 1;
 }
-function cuotaYM(n){                   // 9 -> '2026-12'
-  var t=(2026*12+3)+(n-1);
+function cuotaYM(n){                   // 10 -> '2026-12'
+  var t=_base()+(n-1);
   return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');
 }
 function cuotaFecha(n){                // 9 -> '15-dic-2026'
@@ -978,7 +986,11 @@ function saldoHip(nCuota, totalAbonos){
     totalAbonos=getAbonosHip().reduce(function(a,x){return a+x.amt;},0);
   }
   var s=HIP.anclaSaldo;
-  for(var k=HIP.anclaCuota;k<nCuota&&s>0;k++) s=s+s*HIP.i-HIP.cuotaAm;
+  var nExc=HIP.cuotaExcepcion?cuotaNum(HIP.cuotaExcepcion.ym):-1;
+  for(var k=HIP.anclaCuota;k<nCuota&&s>0;k++){
+    if(k+1===nExc) continue;   // la cuota de excepcion no amortiza el saldo nuevo
+    s=s+s*HIP.i-HIP.cuotaAm;
+  }
   return Math.max(s-totalAbonos,0);
 }
 // Compat: antes devolvia un conteo, ahora el numero de cuota al dia.
@@ -986,10 +998,15 @@ function cuotasPostAncla(){ return cuotaActual(); }
 
 // Cuotas que faltan desde un saldo dado (amortizando de verdad)
 function mesesRestantesHip(saldo){
-  // La ultima cuota del banco es Q1.47 mayor y absorbe el residuo, por eso
-  // se da por saldada cuando queda menos de Q50.
+  /* Cuenta las cuotas COMPLETAS y suma 1 por el residuo final, que BI cobra
+     como una cuota mas (la 128 son Q4,281.70, no Q13,959.61). Asi el conteo
+     coincide con la tabla del banco. [26-nov-2026] */
   var s=saldo,n=0;
-  while(s>50&&n<400){ s=s+s*HIP.i-HIP.cuotaAm; n++; }
+  while(n<400){
+    var sig=s+s*HIP.i-HIP.cuotaAm;
+    if(sig<=0){ return n+1; }   // esta cuota la salda: es el residuo
+    s=sig; n++;
+  }
   return n;
 }
 // Cargos (interes + fianza + desempleo) que faltan por pagar desde un saldo
@@ -1004,9 +1021,21 @@ function desgloseCuota(saldo){
   return {interes:it, fianza:fz, desempleo:ds, incendio:HIP.incendio,
           cargos:it+fz+ds, capital:Math.max(HIP.cuotaAm-(it+fz+ds),0)};
 }
+/* Cuotas que faltan EN TOTAL = las que amortizan + las de excepcion.
+   La cuota 10 (dic-2026) es una fila heredada del plan anterior: su fianza y
+   desempleo se calculan sobre el saldo de OCTUBRE y su interes es cero, asi
+   que NO amortiza el saldo nuevo. La amortizacion real corre de la 11 a la
+   128. Sin contarla, la liberacion sale un mes antes. [26-nov-2026] */
+function excPendientes(nPagada){
+  var e=HIP.cuotaExcepcion;
+  return (e && cuotaNum(e.ym)>nPagada) ? 1 : 0;
+}
+function cuotasRestantesHip(saldo, nPagada){
+  return mesesRestantesHip(saldo)+excPendientes(nPagada);
+}
 // Mes en que se libera la casa partiendo de un saldo y una cuota ya pagada
 function liberacionHip(saldo, nPagada){
-  var n=Math.min(nPagada+mesesRestantesHip(saldo), HIP.nTotal);
+  var n=Math.min(nPagada+cuotasRestantesHip(saldo,nPagada), HIP.nTotal);
   var ym=cuotaYM(n);
   return {cuota:n, ym:ym, txt:MNOMBRES[+ym.slice(5,7)-1]+'-'+ym.slice(0,4)};
 }
@@ -2008,13 +2037,24 @@ function addAbonoHip(){
 function delAbonoHip(i){const arr=getAbonosHip();arr.splice(i,1);saveAbonosHip(arr);renderAbonosHip();recalcHipSaldo();}
 function renderAbonosHip(){
   const arr=getAbonosHip();
+  const hist=HIP.abonosEnAncla||[];
+  /* Los abonos de HIP.abonosEnAncla ya estan dentro del saldo que reporta BI.
+     Se listan para que quede el registro, pero NO se suman al total ni se
+     vuelven a restar del saldo. Si se contaran, el saldo bajaria dos veces.
+     [26-nov-2026] */
   const total=arr.reduce((s,a)=>s+a.amt,0);
-  document.getElementById('hip-abonos-total').textContent=fq(total);
-  document.getElementById('hip-abonos-list').innerHTML=arr.length===0
-    ?'<div style="font-size:9px;color:var(--mu2);padding:3px 0">Sin abonos registrados</div>'
-    :arr.map((a,i)=>`<div class="reg-item"><span style="color:var(--mu)">${a.fecha} · ${a.nota}</span>
+  const totalHist=hist.reduce((s,a)=>s+a.amt,0);
+  document.getElementById('hip-abonos-total').textContent=fq(total+totalHist);
+  const filaH=a=>`<div class="reg-item" style="opacity:.7">
+      <span style="color:var(--mu)">${a.fecha} · ${a.nota}
+        <b style="color:var(--gr);font-size:8px"> YA EN EL SALDO</b></span>
+      <span style="color:var(--gr);font-weight:700">${fq(a.amt)}</span></div>`;
+  const filaA=(a,i)=>`<div class="reg-item"><span style="color:var(--mu)">${a.fecha} · ${a.nota}</span>
       <span><span style="color:var(--gr);font-weight:700">${fq(a.amt)}</span>
-      <span class="reg-del" onclick="delAbonoHip(${i})">✕</span></span></div>`).join('');
+      <span class="reg-del" onclick="delAbonoHip(${i})">✕</span></span></div>`;
+  document.getElementById('hip-abonos-list').innerHTML=
+    (hist.map(filaH).join('')+arr.map(filaA).join(''))
+    ||'<div style="font-size:9px;color:var(--mu2);padding:3px 0">Sin abonos registrados</div>';
 }
 function recalcHipSaldo(){
   const pagadasObjSaldo=getCuotasPagadas();
@@ -2034,8 +2074,8 @@ function recalcHipSaldo(){
   const pctP=Math.min((pagadoTotal/HIP.principal)*100,100);
 
   // Meses restantes: se amortiza de verdad, no se restan cuotas
-  const mesesRestantes=mesesRestantesHip(sal);
-  const cuotasAhorradas=Math.max(mesesRestantesHip(saldoHip(nAlDia,0))-mesesRestantes,0);
+  const mesesRestantes=cuotasRestantesHip(sal,nAlDia);
+  const cuotasAhorradas=Math.max(cuotasRestantesHip(saldoHip(nAlDia,0),nAlDia)-mesesRestantes,0);
   const lib=liberacionHip(sal,nAlDia);
   const libBase=liberacionHip(saldoHip(nAlDia,0),nAlDia);
 
@@ -2064,7 +2104,13 @@ function recalcHipSaldo(){
   const dBox=document.getElementById('hip-desglose');
   if(dBox){
     const nProx=Math.min(nAlDia+1,HIP.nTotal);
-    const dg=desgloseCuota(sal);
+    const exc=HIP.cuotaExcepcion;
+    const esExc=exc&&cuotaNum(exc.ym)===nProx;
+    const dg=esExc
+      ? {interes:exc.interes,fianza:exc.fianza,desempleo:exc.desempleo,
+         incendio:HIP.incendio,cargos:exc.interes+exc.fianza+exc.desempleo,
+         capital:exc.capital}
+      : desgloseCuota(sal);
     const fila=(et,v,c,sub)=>'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:3px 0">'
       +'<span style="font-family:\'DM Mono\',monospace;font-size:9px;color:var(--mu)">'+et
       +(sub?' <span style="color:var(--mu2)">'+sub+'</span>':'')+'</span>'
@@ -2078,7 +2124,10 @@ function recalcHipSaldo(){
       +fila('Seguro desempleo',dg.desempleo,'var(--rd)','0.0444%')
       +fila('Seguro incendio',dg.incendio,'var(--mu)','fijo')
       +'<div style="border-top:1px solid var(--bd);margin-top:4px;padding-top:4px">'
-      +fila('Total cuota',HIP.cuotaTotal,'var(--tx)','')+'</div>'
+      +fila('Total cuota',esExc?exc.total:HIP.cuotaTotal,'var(--tx)','')+'</div>'
+      +(esExc?'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--gr);line-height:1.5;margin-top:4px">'
+        +'Cuota excepcional: BI la cobra SIN interés porque el abono del 26-nov lo absorbió. '
+        +'Libera '+fq(HIP.cuotaTotal-exc.total)+' solo este mes.</div>':'')
       +'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--mu2);line-height:1.5;margin-top:5px">'
       +'Solo '+fq(dg.capital)+' baja el capital ('+(dg.capital/HIP.cuotaTotal*100).toFixed(0)+'% de la cuota). '
       +'Fianza y desempleo bajan con el saldo, así que un abono las mata también: por eso el abono rinde al 7.26%, no al 6%.<br><br>'

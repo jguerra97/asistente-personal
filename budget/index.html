@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- VERSION: 2026-11-26-abono-300k-saldo-1133089.88-128-cuotas · si ves esto en el hosting, el archivo nuevo SÍ está subido -->
+<!-- VERSION: 2026-12-02-presupuesto-final-rubros-editables · si ves esto en el hosting, el archivo nuevo SI esta subido -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -70,14 +70,7 @@ body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);min-heig
 .fijos-total-row .ft-val{font-family:'DM Mono',monospace;font-size:13px;font-weight:800;color:var(--rd);}
 /* ── SUBS ENTRETENIMIENTO ─────────────────────────────────── */
 .subs-wrap{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;margin-top:10px;}
-.subs-title{font-family:'DM Mono',monospace;font-size:9px;color:var(--mu);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;}
-.subs-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--bd);}
-.subs-row:last-child{border-bottom:none;}
-.subs-nom{font-family:'DM Mono',monospace;font-size:10px;color:var(--tx);}
-.subs-usd{font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);}
-.subs-footer{display:flex;justify-content:space-between;margin-top:7px;padding-top:7px;border-top:1px solid var(--bd);}
-.subs-footer span{font-family:'DM Mono',monospace;font-size:9px;color:var(--mu2);}
-.subs-footer strong{font-family:'DM Mono',monospace;font-size:11px;color:var(--ac);font-weight:700;}
+/* CSS de .subs-* eliminado [2-dic-2026]: su markup nunca existio. */
 /* ── TABLA ACTIVOS INVERSIÓN ──────────────────────────────────── */
 .inv-toggle{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:7px 10px;background:rgba(245,183,49,.07);border:1px solid rgba(245,183,49,.2);border-radius:7px;margin-top:8px;user-select:none;}
 .inv-toggle-lbl{font-family:'DM Mono',monospace;font-size:9px;color:var(--go);letter-spacing:.05em;text-transform:uppercase;}
@@ -318,7 +311,7 @@ body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);min-heig
     style="font-family:'DM Mono',monospace;font-size:8px;padding:2px 6px;border-radius:4px;
     border:1px solid var(--bd2);cursor:default;margin-left:5px;text-transform:none;
     letter-spacing:0;-webkit-tap-highlight-color:transparent;user-select:none">—</span></label><div class="rv p" id="r-exc">—</div><div class="rs" id="r-exc-usd">—</div></div>
-  <div class="rc"><label>Inversión cripto</label><div class="rv o" id="r-inv">—</div><div class="rs" id="r-inv-sub">DCA BTC $200 · Q1,492/mes · buffer sale del excedente</div></div>
+  <div class="rc"><label>Inversión cripto</label><div class="rv o" id="r-inv">—</div><div class="rs" id="r-inv-sub">—</div></div>
 </div>
 
 <!-- STATS INGRESOS -->
@@ -333,6 +326,7 @@ body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);min-heig
   <button class="tabbtn active" data-tab="mes"      onclick="showTab('mes')">📊 Mes</button>
   <button class="tabbtn"        data-tab="patrimonio" onclick="showTab('patrimonio')">🏛️ Patrimonio</button>
   <button class="tabbtn"        data-tab="reservas" onclick="showTab('reservas')">💰 Reservas</button>
+  <button class="tabbtn"        data-tab="presup"   onclick="showTab('presup')">🧾 Presupuesto</button>
   <button class="tabbtn"        data-tab="deudas"   onclick="showTab('deudas')">📉 Deudas/Personal</button>
   <button class="tabbtn"        data-tab="inv"      onclick="showTab('inv')">📈 Inversión</button>
   <button class="tabbtn"        data-tab="metaabono" onclick="showTab('metaabono')">🎯 Meta Abono</button>
@@ -540,8 +534,8 @@ body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--tx);min-heig
   <div class="card-body" id="lulubit-panel"></div>
 </div>
 
-<!-- GASTOS FIJOS COLAPSABLE -->
-<div class="sec"><div class="ld" style="background:var(--rd);box-shadow:0 0 5px var(--rd)"></div><div class="lt">Gastos fijos <span>toca para ver el desglose · se reservan antes de distribuir</span></div></div>
+<!-- PRESUPUESTO BASE · rubros y metas editables -->
+<div class="sec"><div class="ld" style="background:var(--rd);box-shadow:0 0 5px var(--rd)"></div><div class="lt">Presupuesto base <span>rubros y metas · la base y los % se derivan de aqui</span></div></div>
 <div class="fijos-toggle" onclick="toggleFijos()" id="fijos-toggle-btn">
   <div class="fijos-toggle-left">
     <span class="fijos-toggle-lbl">Total reservado al Ahorro BI</span>
@@ -831,7 +825,8 @@ const TAB_MAP = {
      renombra un titulo de seccion sin tocar este mapa, el bloque entero
      hereda el tab anterior y la pestana aparece VACIA — fue justo lo que
      paso al renombrar "Reservas" a "Cubetas" [15-nov-2026]. */
-  'Lulubit':'deudas', 'Gastos fijos':'deudas', 'Hipoteca':'deudas',
+  'Presupuesto base':'presup',   // [2-dic-2026] salio de 'deudas' a su propia pestana
+  'Lulubit':'deudas', 'Hipoteca':'deudas',
   'Capital invertido':'inv',
   'Meta de Abono':'metaabono',
 };
@@ -1046,18 +1041,84 @@ function cargosDeCuota(saldo){ return Math.min(saldo*HIP.i,HIP.cuotaAm); }
 var salHipGlobal = HIP.principal;
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const MNOMBRES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-const COBROS_BANCARIOS = 25;     // salen primero desde Monetaria BI
+/* COBROS_BANCARIOS se DERIVA del rubro 'Cobros bancarios'. Antes era un
+   literal paralelo: editar el rubro no movia esta cifra y la linea de
+   'Monetaria · cobros' seguia mostrando Q25 [detectado por JP 2-dic-2026].
+   Solo se usa para partir la linea en pantalla; el monto ya esta dentro
+   de fijQ1 via PCT_FIJOS, por eso se resta de Ahorro BI. */
+function COBROS_BANCARIOS(){
+  var r = FIJOS_RUBROS && FIJOS_RUBROS.filter(function(x){return x.nom==='Cobros bancarios';})[0];
+  return r ? r.amt : 0;
+}
+/* FIJOS_RUBROS · cada rubro lleva `amt` (lo presupuestado) y `pago`
+   (lo que de verdad sale de la cuenta cada mes).
+     pago == null  -> se paga completo; sigue al TC si el rubro es en USD
+     pago == 0     -> no se paga hoy: es provision pura
+     0 < pago < amt-> se paga parcial
+   `amt` manda el FLUJO (reparto Q1/Q2, META_FIJOS, la base).
+   `pago` manda el COLCHON (umbrales §6, gatillo de abono).
+   La diferencia es provision: entra al rubro y no sale, y por eso
+   engorda el colchon sin aparecer como excedente. Es deliberado
+   [DECISION JP 2-dic-2026 · "desde el genesis"]. NO se expone como
+   saldo disponible: eso lo volveria gastable. */
 const FIJOS_RUBROS=[
-  {ico:'🏠',nom:'Hipoteca BI',        amt:13959.61, cat:'vivienda'},
-  {ico:'🔧',nom:'Mantenimiento+agua', amt:1355.00,  cat:'vivienda'},
-  {ico:'🏛️',nom:'IUSI (provisión)',   amt:970.00,   cat:'vivienda'},
-  {ico:'🤖',nom:'Claude AI Max',      amt:968.75,   cat:'digital', usd:125},  // USD · amt lo recalcula sincFijosTC() con el TC vigente
-  {ico:'📡',nom:'Internet (Starlink)', amt:545.00,  cat:'servicios'},
-  {ico:'⛽',nom:'Gasolina',            amt:500.00,   cat:'transporte'},
-  {ico:'💡',nom:'Luz',                 amt:450.00,   cat:'servicios'},
-  {ico:'🏦',nom:'Cobros bancarios',    amt:25.00,    cat:'servicios'}
+  {ico:'🏠',nom:'Hipoteca BI',        amt:13959.61, cat:'vivienda',  pago:null},
+  {ico:'🔧',nom:'Mantenimiento+agua', amt:1355.00,  cat:'vivienda',  pago:null},
+  {ico:'🏛️',nom:'IUSI (provisión)',   amt:970.00,   cat:'vivienda',  pago:0,
+     nota:'tasa cero Dto 18-2026 · sin regla municipal publicada'},
+  {ico:'🤖',nom:'Claude AI Max',      amt:968.75,   cat:'digital', usd:125, pago:null},  // USD · amt lo recalcula sincFijosTC() con el TC vigente
+  {ico:'📡',nom:'Internet (Starlink)', amt:545.00,  cat:'servicios', pago:null},
+  {ico:'⛽',nom:'Gasolina',            amt:500.00,   cat:'transporte',pago:0,
+     nota:'no se paga: poco tiempo en Guatemala'},
+  {ico:'💡',nom:'Luz',                 amt:450.00,   cat:'servicios', pago:33.00,
+     nota:'se paga ~Q33 · no vive ahi todavia'},
+  {ico:'🏦',nom:'Cobros bancarios',    amt:25.00,    cat:'servicios', pago:null}
 ];
-let FIJOS_TOTAL = FIJOS_RUBROS.reduce((s,r)=>s+r.amt,0); // derivado · lo refresca sincFijosTC()
+// ── PRESUPUESTO · metas editables y todo lo demas derivado ───────
+/* Las METAS son la verdad de origen. La BASE es su suma y los PCT_*
+   son esa base repartida. Antes estaban hardcoded (PCT_FIJOS=0.72867
+   sobre una base de Q25,769.11) y cuadraban por su origen, no por
+   casualidad: 0.72867 x 25,769.11 = Q18,777, que era META_FIJOS.
+   Derivarlos no puede romper el mes: distribuirQ2() completa cada
+   rubro hasta su meta, asi que los porcentajes solo deciden cuanto
+   cae en Q1 y cuanto en Q2 — nunca el total del mes.
+   Invariante: los cuatro suman 1 exacto, porque el ultimo se calcula
+   por resta y absorbe el redondeo. */
+let META_PERSONAL  = 3500.00;
+let META_AHORRO    = 2000.00;
+let META_INVERSION = 1492.00;
+
+let FIJOS_TOTAL    = 0;   // suma de amt  · FLUJO
+let FIJOS_COLCHON  = 0;   // suma de pago · COLCHON
+let META_FIJOS     = 0;   // = FIJOS_TOTAL
+let BASE_MENSUAL   = 0;   // = META_FIJOS + PERSONAL + AHORRO + INVERSION
+let PCT_FIJOS = 0, PCT_PERSONAL = 0, PCT_AHORRO = 0, PCT_INVERSION = 0;
+
+let PROMEDIO_ING = 31568;   // ingreso de referencia de los semaforos · editable
+function PROMEDIO_ING_REF(){
+  return (ST && ST.q1 > 0 && ST.q2 > 0) ? (ST.q1 + ST.q2) : PROMEDIO_ING;
+}
+/* Copia prístina de los rubros de fábrica. hidratarPresupuesto() reconstruye
+   FIJOS_RUBROS desde aquí en cada carga: defaults − borrados + extra, y luego
+   aplica los overrides. Sin esta copia, un borrado seria irreversible porque
+   sincFijosTC() ya habria mutado r.amt. */
+const FIJOS_DEFAULT = JSON.parse(JSON.stringify(FIJOS_RUBROS));
+
+function rubroPago(r){ return (r.pago == null) ? r.amt : +r.pago; }
+
+function recalcPresupuesto(){
+  FIJOS_TOTAL   = +FIJOS_RUBROS.reduce(function(a,r){return a+r.amt;},0).toFixed(2);
+  FIJOS_COLCHON = +FIJOS_RUBROS.reduce(function(a,r){return a+rubroPago(r);},0).toFixed(2);
+  META_FIJOS    = FIJOS_TOTAL;
+  BASE_MENSUAL  = +(META_FIJOS+META_PERSONAL+META_AHORRO+META_INVERSION).toFixed(2);
+  if(BASE_MENSUAL > 0){
+    PCT_FIJOS     = META_FIJOS     / BASE_MENSUAL;
+    PCT_PERSONAL  = META_PERSONAL  / BASE_MENSUAL;
+    PCT_AHORRO    = META_AHORRO    / BASE_MENSUAL;
+    PCT_INVERSION = 1 - PCT_FIJOS - PCT_PERSONAL - PCT_AHORRO;
+  } else { PCT_FIJOS = PCT_PERSONAL = PCT_AHORRO = PCT_INVERSION = 0; }
+}
+recalcPresupuesto();
 const SUBS_ENT=[
   {nom:'Spotify',      usd:6.49,  freq:'mensual'},
   {nom:'Disney+',      usd:11.49, freq:'mensual'},
@@ -1083,8 +1144,7 @@ function sincFijosTC(){
   FIJOS_RUBROS.forEach(function(r){
     if(r.usd != null) r.amt = +(r.usd * tc).toFixed(2);
   });
-  FIJOS_TOTAL = +FIJOS_RUBROS.reduce(function(s,r){return s+r.amt;},0).toFixed(2);
-  META_FIJOS  = FIJOS_TOTAL;
+  recalcPresupuesto();
   LULU_CATS.forEach(function(c){
     if(c.derivado === 'subs') c.amt = Math.round(SUBS_Q_MENSUAL());
   });
@@ -1263,7 +1323,7 @@ function renderPatrimonio(){
   /* RESERVAS = Ahorro BI + Bantrab. Solo lo que sobrevive. La
      Monetaria salio: es caja chica, no colchon [JP 15-nov-2026]. */
   const colchonBrutoQ = ahorroBiQ + bantrabQ;
-  const excedenteQ = holguraAbono(colchonBrutoQ, FIJOS_TOTAL);
+  const excedenteQ = holguraAbono(colchonBrutoQ, FIJOS_COLCHON);
   const colchonQ = Math.max(colchonBrutoQ - excedenteQ, 0);
   /* GASTO INMEDIATO = lo que entra y se gasta ya, mas la caja chica. */
   const liqInmediataQ = luluQ + reembQ + abiUsdQ + monetariaQ;
@@ -1289,12 +1349,13 @@ function renderPatrimonio(){
   const invertidaQ = inversionQ;                       // parte que requiere vender
 
   // ── SEMÁFOROS DE SALUD FINANCIERA ──
-  const fijosMes = FIJOS_TOTAL;
+  // COLCHON: el denominador es lo que de verdad se paga (FIJOS_COLCHON),
+  // no lo presupuestado. La provision no es gasto. [DECISION JP 2-dic-2026]
+  const fijosMes = FIJOS_COLCHON;
   // Ingreso de referencia: usa la suma solo si AMBAS quincenas están ingresadas.
   // Si el mes está parcial (solo Q1 o solo Q2), usa el promedio para no inflar los ratios.
-  const PROMEDIO_ING = 31568;
   const ambasQuincenas = (ST.q1||0) > 0 && (ST.q2||0) > 0;
-  const ingresoMes = ambasQuincenas ? (ST.q1+ST.q2) : PROMEDIO_ING;
+  const ingresoMes = ambasQuincenas ? (ST.q1+ST.q2) : PROMEDIO_ING;  // global, editable
   /* REGLAS §6: el peso hipoteca se mide contra el ingreso PROMEDIO, no
      contra el mes. Con el mes, octubre (Q38,908) lo pintaba verde al 36%
      cuando contra el promedio (Q33,283) son 41.9% y va amarillo. El
@@ -1349,7 +1410,7 @@ function renderPatrimonio(){
      es lo unico fuera del sistema bancario [DECISION JP 14-oct-2026]. */
   const reservaBancariaU = (ahorroBiQ + bantrabQ + monetariaQ + reembQ + abiUsdQ)/tc;
   const cashU = luluQ/tc;
-  const metaColchonQ = FIJOS_TOTAL*RESERVA_META_MESES;
+  const metaColchonQ = FIJOS_COLCHON*RESERVA_META_MESES;
   /* v2: la meta por cuenta (Ahorro BI a 4 meses) se elimino. Hay una
      sola meta y es sobre el total de reservas [JP 15-nov-2026]. */
 
@@ -1378,7 +1439,7 @@ function renderPatrimonio(){
     <div class="col-card" style="margin-bottom:12px;border-color:var(--bd2)">
       <div class="col-ttl">🚦 Indicadores de salud · decisión a tiempo</div>
       ${semaforo(s1c,'Meses de reserva',s1.toFixed(2)+' m',
-        `${fqR(ahorroBiQ)} Ahorro BI + ${fqR(bantrabQ)} Bantrab = ${fqR(colchonBrutoQ)} ÷ ${fqR(fijosMes)} fijos · verde a ${RESERVA_META_MESES}m (${fqR(metaColchonQ)})`)}
+        `${fqR(ahorroBiQ)} Ahorro BI + ${fqR(bantrabQ)} Bantrab = ${fqR(colchonBrutoQ)} ÷ ${fqR(fijosMes)} fijos que se pagan · verde a ${RESERVA_META_MESES}m (${fqR(metaColchonQ)})`)}
       ${semaforo(s2c,'Peso hipoteca',s2.toFixed(0)+'%',`${fqR(CUOTA)} cuota ÷ ${fqR(ingresoProm)} ingreso promedio${_histIng.length?' ('+_histIng.length+'m)':''} · 🟢<40 🟡40-48 🔴>48`)}
       ${semaforo(s5c,'Patrimonio fuera de la casa',s5.toFixed(1)+' m',`${fqR(colchonBrutoQ)} reservas + ${fqR(liqInmediataQ)} gasto inmediato + ${fqR(inversionQ)} portafolio + ${fqR(btcHoldQ)} BTC hold = ${fqR(liqRealQ)} ÷ ${fqR(fijosMes)} · >12m`)}
       ${semaforo(s6c,'Excedente disponible',s6.toFixed(0)+'%',`${fqR(Math.max(ingresoMes-fijosMes,0))} libres al mes · sostiene el aporte al portafolio · >30%`)}
@@ -1504,16 +1565,8 @@ function onBamDeuda(v){ST.bamDeuda=parseFloat(v)||0;saveState();recalc();}
 // Personal:   9.39%  → Q2,518 (salidas Q1,000 + buffer Q1,250 + subs Q268)
 // Ahorro:     4.10%  → Q1,100 (Bantrab fijo)
 // Inversión: 14.54%  → Q3,900 (~$503)
-const PCT_FIJOS     = 0.72867;  // 72.769% — personal reducido a Q2,000
-const PCT_PERSONAL  = 0.13582;  // 7.671%
-const PCT_AHORRO    = 0.07761;  // 4.602% — ahorro mínimo Q1,200
-const PCT_INVERSION = 0.05790;  // 14.958% — inversión mínimo Q3,900
-
-// Metas mensuales absolutas (fijos incluyen Q25 cobros bancarios)
-let META_FIJOS       = FIJOS_TOTAL;  // derivado de FIJOS_RUBROS · lo refresca sincFijosTC()
-const META_PERSONAL  = 3500.00;
-const META_AHORRO    = 2000.00;
-const META_INVERSION = 1492.00;
+/* PCT_* y las metas se declararon arriba, junto a FIJOS_RUBROS, y se
+   derivan en recalcPresupuesto(). Aqui ya no viven numeros. */
 
 // Reparto del excedente · DOS MODOS [DECISIÓN JP 27-oct-2026]
 //   ABONO ON   45% Ahorro BI · 20% Bantrab · 25% ABONO · 10% Personal
@@ -1532,7 +1585,7 @@ const META_INVERSION = 1492.00;
    el mismo y el toggle de abono dejo de tener sentido.
    85% del excedente va a reservas, 15% a la caja chica. */
 const EXC_SPLIT_ABONO = {bi:0.50, ban:0.35, pers:0.15, abono:0.00};
-const EXC_SPLIT_BASE  = EXC_SPLIT_ABONO;
+/* EXC_SPLIT_BASE eliminado [2-dic-2026]: era identico a EXC_SPLIT_ABONO. */
 /* ── HISTORIA · el 20/40/40 de Bantrab y el 15% del BTC ──
    Existian para apartar "lo del abono" dentro de cada cuenta, y eran
    lecturas del saldo, no un libro de destinos. Se cayeron en v2: al
@@ -1556,11 +1609,9 @@ function toggleAbonoBant(){ /* obsoleto en v2 */ }
 function toggleAbonoBtc(){  /* obsoleto en v2 */ }
 function pintarAbonoChips(){ /* obsoleto en v2: ya no hay chips de reparto */ }
 
-function modoAbono(){
-  try{ const d=JSON.parse(localStorage.getItem(LS)||'{}');
-       return d.modoAbono!==false; }catch(e){ return true; }
-}
-function splitVigente(){ return modoAbono() ? EXC_SPLIT_ABONO : EXC_SPLIT_BASE; }
+/* modoAbono() eliminado [2-dic-2026]: los dos splits eran el mismo, asi
+   que el ternario no decidia nada. Queda un solo reparto. */
+function splitVigente(){ return EXC_SPLIT_ABONO; }
 const pctTxt = v => Math.round(v*100)+'%';
 function repartirExcedente(exc){
   const e = Math.max(exc||0, 0);
@@ -1568,22 +1619,17 @@ function repartirExcedente(exc){
   const bi = e*S.bi, ban = e*S.ban, abono = e*S.abono;
   return {bi, ban, abono, pers: e - bi - ban - abono};
 }
-function toggleModoAbono(){ /* obsoleto en v2.1: el split ya no tiene rebanada de abono */ }
-function pintarModoAbono(){
-  const el = document.getElementById('exc-modo-chip');
-  if(!el) return;
-  el.textContent = '50/35/15';
-  el.style.background  = 'rgba(90,106,130,.14)';
-  el.style.color       = 'var(--mu)';
-  el.style.borderColor = 'var(--bd2)';
-  el.style.cursor      = 'default';
-  el.title = '50% Ahorro BI · 35% Bantrab · 15% Monetaria (personal). '
-           + 'El abono no se aparta aqui: es lo que pase de 5 meses de reservas.';
-}
+/* toggleModoAbono() eliminado [2-dic-2026]: era un stub vacio sin llamadores. */
+/* pintarModoAbono() eliminada [2-dic-2026] junto con su unica llamada en el
+   arranque. Solo escribia '50/35/15' y los colores del chip del excedente,
+   que ya vienen en el markup. OJO: un primer intento la borro dejando la
+   llamada viva — ReferenceError en el arranque. Si se vuelve a tocar, revisar
+   el final del archivo. */
 
-// Legacy (mantenido para compatibilidad con renderQ antiguo)
-const BANTRAB_FIJO = 550;
-const GASTO_LULUBIT_MENSUAL = 0; // eliminado — fusionado en Personal
+/* [LIMPIEZA 2-dic-2026] Se eliminaron BANTRAB_FIJO (550) y
+   GASTO_LULUBIT_MENSUAL (0). Su unico consumidor era distribuir(), que
+   nunca se llamaba: los tres hits de "distribuir" en el archivo eran el
+   texto del boton "¿Como distribuir la inversion?". */
 const SUBS_Q_MENSUAL = ()=> {
   return SUBS_ENT.reduce((s,x)=>s+x.usd,0) * (ST.tc||7.75);
 };
@@ -1665,17 +1711,7 @@ function distribuirQ2(pagoQ2, _luluQ1, _subsMovidasQ1){
           invRecortada: Math.max(invMeta - invQ2, 0)};
 }
 
-// distribuir() legacy — para compatibilidad con renderQ simple
-function distribuir(exc){
-  const ban_fijo = Math.min(BANTRAB_FIJO, exc);
-  const resto = Math.max(exc - ban_fijo, 0);
-  const inv = resto * 0.60;
-  const personal = resto * 0.40;
-  const dis = Math.min(GASTO_LULUBIT_MENSUAL, personal);
-  const ban_extra = Math.max(personal - GASTO_LULUBIT_MENSUAL, 0);
-  const ban = ban_fijo + ban_extra;
-  return {inv, dis, ban, ban_fijo, ban_extra, personal, resto};
-}
+/* distribuir() legacy eliminada [2-dic-2026] · nunca se llamaba */
 // ── ACTIVOS DE INVERSIÓN (distribución interna) ───────────────────
 const INV_ACTIVOS=[
   {ico:'₿', nom:'BTC',    pct:0.25, col:'#f7931a', hint:'DCA fijo — colchon LF'},
@@ -1712,8 +1748,8 @@ function renderQCasos(r, pago, quincena){
     // Q1 — distribuye por porcentajes fijos
     // Los cobros Q25 YA están dentro de fijQ1 (vía PCT_FIJOS). Se muestran como
     // línea de referencia pero se descuentan de Ahorro BI para no duplicarlos.
-    rows.push({lbl:'🏦 Monetaria · cobros',         q:-COBROS_BANCARIOS,                          c:'var(--mu)'});
-    rows.push({lbl:'🏦 Ahorro BI · fijos',           q:-Math.max((r.fijQ1||0)-COBROS_BANCARIOS,0), c:'var(--rd)'});
+    rows.push({lbl:'🏦 Monetaria · cobros',         q:-COBROS_BANCARIOS(),                        c:'var(--mu)'});
+    rows.push({lbl:'🏦 Ahorro BI · fijos',           q:-Math.max((r.fijQ1||0)-COBROS_BANCARIOS(),0), c:'var(--rd)'});
     rows.push({lbl:'🍽️ Personal (salidas+buffer)',   q:-(r.personalQ1||0),   c:'var(--mu)'});
     rows.push({lbl:'✈️ Bantrab · ahorro',             q:(r.ahorroQ1||0),      c:'var(--go)'});
     if((r.invQ1||0)>0) rows.push({lbl:'₿ Exchange · inversión', q:-(r.invQ1||0), c:'var(--go)'});
@@ -1850,7 +1886,7 @@ function renderQ(d, fijProp, pago){
 
 // ── RESERVAS (COLCHONES) ─────────────────────────────────────────
 function renderCols(){
-  const tf=FIJOS_TOTAL;
+  const tf=FIJOS_COLCHON;   // COLCHON, no flujo
   const tc=ST.tc||7.75;
   const defs=[
     /* v2: las metas por cuenta se eliminaron. Hay una sola meta:
@@ -2471,9 +2507,15 @@ function recalc(){
   document.getElementById('r-ing-usd').textContent= tQ1||tQ2 ? fd(ingTotal)+' USD' : '—';
   // Fijos reservados = fijos fijos + imprevistos del mes (ambos van a Ahorro BI)
   document.getElementById('r-fij').textContent    = tQ1||tQ2 ? fq(ahorroMes,2) : fq(tf,2);
-  document.getElementById('r-fij-pct').textContent= tQ1||tQ2
-    ? fq(tf,2)+' (incl. Q500 buffer · Q25 cobros separados)'
-    : fq(tf,2)+' (incl. Q500 buffer · Q25 cobros separados)';
+  /* Etiqueta derivada [2-dic-2026]: antes decia 'incl. Q500 buffer ·
+     Q25 cobros separados' con los dos numeros hardcoded, y las dos ramas
+     del ternario eran identicas. Ahora sale de los rubros. */
+  {
+    const _prov = +(FIJOS_TOTAL - FIJOS_COLCHON).toFixed(2);
+    const _lbl  = fq(tf,2) + (_prov>0 ? ' (provisión '+fq(_prov,2)+' · se paga '+fq(FIJOS_COLCHON,2)+')'
+                                      : ' (todo se paga)');
+    document.getElementById('r-fij-pct').textContent = _lbl;
+  }
   document.getElementById('r-exc').textContent    = tQ1&&tQ2 ? fq(excMes) : '—';
   { const _rp = repartirExcedente(rQ2 ? (rQ2.excedente_bantrab||0) : 0);
     const _hayExc = (_rp.bi+_rp.ban+_rp.pers+_rp.abono) > 1;
@@ -2482,9 +2524,12 @@ function recalc(){
                   +(_rp.abono>0 ? ' · Abono '+fq(_rp.abono) : '')+' · Pers '+fq(_rp.pers)
       : 'Sin excedente este mes'; }
   document.getElementById('r-inv').textContent    = tQ1&&tQ2 ? fq(invMesQ) : '—';
+  /* [2-dic-2026] el fallback decia 'Q550 Bantrab/quincena · 60% resto
+     inversion', que era el criterio del BANTRAB_FIJO muerto y del 60/40 de
+     distribuir(). Ahora sale de la meta vigente. */
   document.getElementById('r-inv-sub').textContent= tQ1&&tQ2
     ? '₿ Q'+btcQ.toFixed(0)+' fijo + Q'+invRestQ.toFixed(0)+' prop.'
-    : 'Q550 Bantrab/quincena · 60% resto inversión';
+    : 'Meta '+fq(META_INVERSION,0)+'/mes · Q2 completa la diferencia';
 
   // ── QUINCENAS ──
   const badge=(id,cls,txt)=>{const e=document.getElementById(id);if(e){e.className='badge '+cls;e.textContent=txt;}};
@@ -2791,7 +2836,6 @@ function importData(input){
       renderDCA();
       renderFijosList();
   loadExtrasConfig();
-      renderSubsEnt();
       renderReimb();
       autoSnapshotIfNewMonth();
       renderSnap();
@@ -3657,8 +3701,8 @@ function renderMetaAbono(){
   const monetariaQ  = (COLS.buf||0);                        // caja chica, NO reserva
   const bantrabQ    = (COLS.bant||0);
   const reservasQ   = ahorroBiQ + bantrabQ;
-  const metaResQ    = FIJOS_TOTAL * RESERVA_META_MESES;
-  const mesesResQ   = FIJOS_TOTAL>0 ? reservasQ/FIJOS_TOTAL : 0;
+  const metaResQ    = FIJOS_COLCHON * RESERVA_META_MESES;
+  const mesesResQ   = FIJOS_COLCHON>0 ? reservasQ/FIJOS_COLCHON : 0;
   const abonoQ      = Math.max(reservasQ - metaResQ, 0);
   const faltaResQ   = Math.max(metaResQ - reservasQ, 0);
   const personalQ   = parseFloat(ST.reservaLulu)||0;        // gasto inmediato
@@ -3712,7 +3756,7 @@ function renderMetaAbono(){
       +'</div>'
       +'<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)">'
         +fuenteRow('🛡️','Reservas · total', reservasQ, 'Ahorro BI '+fq(ahorroBiQ)+' + Bantrab '+fq(bantrabQ)+' · la Monetaria no entra: es caja chica')
-        +fuenteRow('🔒','− Meta · '+RESERVA_META_MESES+' meses de fijos', -metaResQ, 'intocable · '+fq(FIJOS_TOTAL)+' de fijos × '+RESERVA_META_MESES)
+        +fuenteRow('🔒','− Meta · '+RESERVA_META_MESES+' meses de fijos', -metaResQ, 'intocable · '+fq(FIJOS_COLCHON)+' de fijos que se pagan × '+RESERVA_META_MESES)
         +fuenteRow(abonoQ>0?'🏠':'⚠️','Poder de abono', abonoQ, abonoQ>0?'el sobrante, 100% a capital':'reservas bajo la meta · no se abona')
       +'</div>'
       +'<div style="margin-top:8px;padding:8px;background:rgba(242,92,92,.08);border-radius:6px;border-left:2px solid rgba(242,92,92,.4)">'
@@ -3722,7 +3766,7 @@ function renderMetaAbono(){
       +'</div>'
       +(()=>{
         const queda=Math.min(reservasQ, metaResQ);
-        const meses=FIJOS_TOTAL>0?queda/FIJOS_TOTAL:0;
+        const meses=FIJOS_COLCHON>0?queda/FIJOS_COLCHON:0;
         return '<div style="margin-top:8px;padding:10px 11px;background:rgba(52,208,122,.08);border-radius:6px;border-left:2px solid var(--gr)">'
           +'<div style="font-family:\'DM Mono\',monospace;font-size:8px;color:var(--gr);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Qué te queda después de abonar todo</div>'
           +'<div style="font-family:\'DM Mono\',monospace;font-size:9px;color:var(--mu);line-height:1.9">'
@@ -3998,56 +4042,209 @@ function toggleFijos(){
   }
 }
 
+// ── PRESUPUESTO EDITABLE ─────────────────────────────────────────
+// Hidrata las metas y los `pago` desde storage. La lista hardcoded de
+// FIJOS_RUBROS es el default; lo que JP edite vive en d.presup y viaja
+// a Drive solo, porque _huellaBdgt() incluye toda llave nueva.
+function hidratarPresupuesto(){
+  var p = (ldS().presup) || {};
+  if(p.metaPersonal  != null) META_PERSONAL  = +p.metaPersonal;
+  if(p.metaAhorro    != null) META_AHORRO    = +p.metaAhorro;
+  if(p.metaInversion != null) META_INVERSION = +p.metaInversion;
+  if(p.promedioIng   != null) PROMEDIO_ING   = +p.promedioIng;
+
+  // reconstruir la lista: defaults - borrados + extra
+  var borrados = p.borrados || [];
+  var lista = JSON.parse(JSON.stringify(FIJOS_DEFAULT))
+                .filter(function(r){ return borrados.indexOf(r.nom) < 0; });
+  (p.extra || []).forEach(function(x){
+    if(borrados.indexOf(x.nom) >= 0) return;
+    if(lista.some(function(r){return r.nom===x.nom;})) return;   // no duplicar
+    lista.push({ico:x.ico||'•', nom:x.nom, amt:+x.amt||0, cat:x.cat||'servicios',
+                pago:(x.pago===undefined?null:x.pago), usd:(x.usd==null?null:+x.usd),
+                nota:x.nota||'', extra:true});
+  });
+  FIJOS_RUBROS.length = 0;
+  lista.forEach(function(r){ FIJOS_RUBROS.push(r); });
+
+  FIJOS_RUBROS.forEach(function(r){
+    if(p.pagos  && p.pagos[r.nom]  !== undefined) r.pago = p.pagos[r.nom];
+    if(p.usds   && p.usds[r.nom]   !== undefined && r.usd != null) r.usd = +p.usds[r.nom];
+    if(p.montos && p.montos[r.nom] !== undefined && r.usd == null) r.amt = +p.montos[r.nom];
+  });
+  sincFijosTC();   // recalcula amt de los USD y llama recalcPresupuesto()
+}
+
+function agregarRubro(){
+  var nom = (prompt('Nombre del rubro') || '').trim();
+  if(!nom) return;
+  if(FIJOS_RUBROS.some(function(r){return r.nom===nom;})){ alert('Ya existe un rubro con ese nombre'); return; }
+  var m = parseFloat(prompt('Monto mensual en quetzales', '0'));
+  if(isNaN(m) || m < 0) return;
+  _guardaPresup(function(p){
+    if(!p.extra) p.extra = [];
+    if(p.borrados) p.borrados = p.borrados.filter(function(n){return n!==nom;});
+    p.extra.push({ico:'•', nom:nom, amt:m, cat:'servicios', pago:null});
+  });
+}
+function borrarRubro(nom){
+  if(!confirm('Quitar "'+nom+'" del presupuesto?\n\nBaja META_FIJOS y recalcula la base y los porcentajes.')) return;
+  _guardaPresup(function(p){
+    if(!p.borrados) p.borrados = [];
+    if(p.borrados.indexOf(nom) < 0) p.borrados.push(nom);
+    if(p.extra) p.extra = p.extra.filter(function(x){return x.nom!==nom;});
+    ['pagos','montos','usds'].forEach(function(k){ if(p[k]) delete p[k][nom]; });
+  });
+}
+function restaurarRubros(){
+  if(!confirm('Restaurar los rubros de fabrica?\n\nBorra montos editados, pagos y rubros agregados. Las metas no se tocan.')) return;
+  _guardaPresup(function(p){ delete p.borrados; delete p.extra; delete p.pagos; delete p.montos; delete p.usds; });
+}
+function _guardaPresup(fn){
+  var d = ldS(); if(!d.presup) d.presup = {};
+  fn(d.presup); svS(d);
+  // OJO: hay que REHIDRATAR, no solo sincFijosTC(). recalcPresupuesto()
+  // lee las globales META_*/r.pago, y el setter solo escribio en storage.
+  // Sin esta linea el panel guarda bien y no recalcula nada.
+  hidratarPresupuesto();
+  recalc(); renderFijosList();
+}
+function setMetaPresup(k, v){
+  var n = parseFloat(v); if(isNaN(n) || n < 0) return;
+  _guardaPresup(function(p){ p[k] = n; });
+}
+// pago: '' o null -> se paga completo (sigue al TC si el rubro es en USD)
+function setRubroPago(nom, v){
+  var n = (v === '' || v == null) ? null : parseFloat(v);
+  if(n !== null && (isNaN(n) || n < 0)) return;
+  _guardaPresup(function(p){ if(!p.pagos) p.pagos = {}; p.pagos[nom] = n; });
+}
+function setRubroMonto(nom, v){
+  var n = parseFloat(v); if(isNaN(n) || n < 0) return;
+  var r = FIJOS_RUBROS.filter(function(x){return x.nom===nom;})[0]; if(!r) return;
+  _guardaPresup(function(p){
+    if(r.usd != null){ if(!p.usds) p.usds = {}; p.usds[nom] = n; }
+    else { if(!p.montos) p.montos = {}; p.montos[nom] = n; }
+  });
+}
+function togglePago(nom){
+  var r = FIJOS_RUBROS.filter(function(x){return x.nom===nom;})[0]; if(!r) return;
+  setRubroPago(nom, (rubroPago(r) >= r.amt - 0.005) ? 0 : '');
+}
+
 function renderFijosList(){
   var tc = ST.tc || 7.75;
-  var total = FIJOS_RUBROS.reduce(function(s,r){return s+r.amt;},0);
-  var catColor = {
-    vivienda:'rgba(232,121,160,.15)',
-    servicios:'rgba(61,184,245,.15)',
-    transporte:'rgba(245,183,49,.15)',
-    banco:'rgba(157,127,240,.15)',
-    hogar:'rgba(52,208,122,.15)',
-    digital:'rgba(86,161,255,.15)',
-    reserva:'rgba(242,92,92,.15)'
-  };
+  var fQ = function(n){ return 'Q'+(+n).toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2}); };
+  var IN = 'width:86px;background:var(--s3);border:1px solid var(--bd2);color:var(--tx);'
+         + 'border-radius:5px;padding:3px 5px;font-family:\"DM Mono\",monospace;font-size:10px;text-align:right';
   var rows = FIJOS_RUBROS.map(function(r){
-    var cc = catColor[r.cat]||'var(--s3)';
-    return '<div class="fijo-row">'
-      +'<span class="fijo-ico">'+r.ico+'</span>'
-      +'<span class="fijo-nom">'+r.nom+'</span>'
-      +'<span class="fijo-q">Q'+r.amt.toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2})+'</span>'
-      +'<span class="fijo-usd">$'+(r.amt/tc).toFixed(0)+'</span>'
-      +'</div>';
+    var pg = rubroPago(r), full = pg >= r.amt - 0.005;
+    var est = full ? ['se paga','var(--gr)']
+            : (pg <= 0.005 ? ['provisión','var(--go)'] : ['paga parcial','#3db8f5']);
+    return '<div style="display:grid;grid-template-columns:22px 1fr auto auto 14px;gap:6px;align-items:center;'
+      + 'padding:7px 10px;border-bottom:1px solid var(--bd)">'
+      + '<span style="font-size:13px">'+r.ico+'</span>'
+      + '<span style="display:flex;flex-direction:column;gap:1px;min-width:0">'
+      +   '<span style="font-size:11px;color:var(--tx)">'+r.nom+'</span>'
+      +   '<span onclick="togglePago(\''+r.nom+'\')" style="font-family:\'DM Mono\',monospace;font-size:8px;'
+      +     'color:'+est[1]+';letter-spacing:.06em;text-transform:uppercase;cursor:pointer">'+est[0]+' ⇄</span>'
+      +   (r.nota ? '<span style="font-size:8px;color:var(--mu2)">'+r.nota+'</span>' : '')
+      + '</span>'
+      + '<span style="display:flex;flex-direction:column;gap:2px;align-items:flex-end">'
+      +   '<span style="font-family:\'DM Mono\',monospace;font-size:7px;color:var(--mu2)">presupuesto'+(r.usd!=null?' $':' Q')+'</span>'
+      +   '<input type="number" step="0.01" min="0" style="'+IN+'" value="'+(r.usd!=null?r.usd:r.amt)+'"'
+      +     ' onchange="setRubroMonto(\''+r.nom+'\',this.value)">'
+      +   (r.usd!=null?'<span style="font-family:\'DM Mono\',monospace;font-size:7px;color:var(--mu2)">'+fQ(r.amt)+'</span>':'')
+      + '</span>'
+      + '<span style="display:flex;flex-direction:column;gap:2px;align-items:flex-end">'
+      +   '<span style="font-family:\'DM Mono\',monospace;font-size:7px;color:var(--mu2)">se paga Q</span>'
+      +   '<input type="number" step="0.01" min="0" placeholder="igual" style="'+IN+'"'
+      +     ' value="'+(r.pago==null?'':r.pago)+'" onchange="setRubroPago(\''+r.nom+'\',this.value)">'
+      + '</span>'
+      + '<span onclick="borrarRubro(\''+r.nom+'\')" title="quitar rubro" style="cursor:pointer;color:var(--mu2);'
+      +   'font-size:13px;padding:0 2px;user-select:none">×</span>'
+      + '</div>';
   }).join('');
-  var totalRow = '<div class="fijos-total-row">'
-    +'<span class="ft-lbl">Total fijos</span>'
-    +'<span class="ft-val">Q'+total.toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2})+'</span>'
-    +'</div>';
-  document.getElementById('fijos-list').innerHTML = rows + totalRow;
 
-  // Actualizar monto en el toggle
+  var prov = +(FIJOS_TOTAL - FIJOS_COLCHON).toFixed(2);
+  var tot = '<div style="padding:9px 10px;background:var(--s2);border-bottom:1px solid var(--bd);'
+    + 'font-family:\'DM Mono\',monospace;font-size:10px;line-height:1.9">'
+    + '<div style="display:flex;justify-content:space-between"><span style="color:var(--mu)">Presupuestado · FLUJO</span>'
+    +   '<span style="font-weight:800;color:var(--rd)">'+fQ(FIJOS_TOTAL)+'</span></div>'
+    + '<div style="display:flex;justify-content:space-between"><span style="color:var(--mu)">Se paga · COLCHÓN</span>'
+    +   '<span style="font-weight:800;color:var(--gr)">'+fQ(FIJOS_COLCHON)+'</span></div>'
+    + '<div style="display:flex;justify-content:space-between"><span style="color:var(--mu)">Provisión (entra y no sale)</span>'
+    +   '<span style="font-weight:800;color:var(--go)">'+fQ(prov)+'</span></div>'
+    + '<div style="font-size:8px;color:var(--mu2);margin-top:3px">la provisión engorda el colchón sin aparecer como excedente · Q'
+    +   (prov*12).toLocaleString('es-GT',{maximumFractionDigits:0})+'/año</div>'
+    + '</div>';
+
+  var mrow = function(lbl,k,val){
+    return '<div style="display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;'
+      + 'padding:6px 10px;border-bottom:1px solid var(--bd)">'
+      + '<span style="font-size:11px;color:var(--tx)">'+lbl+'</span>'
+      + '<input type="number" step="1" min="0" style="'+IN+'" value="'+val+'" onchange="setMetaPresup(\''+k+'\',this.value)">'
+      + '<span style="font-family:\'DM Mono\',monospace;font-size:9px;color:var(--mu);width:52px;text-align:right">'
+      +   ((val/BASE_MENSUAL)*100).toFixed(3)+'%</span></div>';
+  };
+  var suma = PCT_FIJOS+PCT_PERSONAL+PCT_AHORRO+PCT_INVERSION;
+  var metas = '<div style="padding:8px 10px;background:var(--s3);font-family:\'DM Mono\',monospace;font-size:8px;'
+    + 'color:var(--mu);letter-spacing:.08em;text-transform:uppercase">Metas mensuales · la base y los % se derivan</div>'
+    + '<div style="display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:6px 10px;'
+    +   'border-bottom:1px solid var(--bd)"><span style="font-size:11px;color:var(--mu)">Fijos (suma de arriba)</span>'
+    +   '<span style="font-family:\'DM Mono\',monospace;font-size:10px;width:86px;text-align:right;color:var(--mu)">'
+    +     META_FIJOS.toFixed(2)+'</span>'
+    +   '<span style="font-family:\'DM Mono\',monospace;font-size:9px;color:var(--mu);width:52px;text-align:right">'
+    +     (PCT_FIJOS*100).toFixed(3)+'%</span></div>'
+    + mrow('Personal','metaPersonal',META_PERSONAL)
+    + mrow('Ahorro (Bantrab)','metaAhorro',META_AHORRO)
+    + mrow('Inversión','metaInversion',META_INVERSION)
+    + '<div style="display:flex;justify-content:space-between;padding:8px 10px;background:var(--s2);'
+    +   'font-family:\'DM Mono\',monospace;font-size:10px;border-bottom:1px solid var(--bd)">'
+    +   '<span style="color:var(--mu)">BASE MENSUAL</span>'
+    +   '<span style="font-weight:800">'+fQ(BASE_MENSUAL)+' · Σ% '+suma.toFixed(6)+'</span></div>';
+
+  // panel de estres: cuanto dura el colchon si vuelven los rubros provisionados
+  var colQ = (COLS.emer||0) + (COLS.bant||0);   // Ahorro BI (emer) + Bantrab = capa 1
+  var esc = [['hoy · lo que se paga', FIJOS_COLCHON]];
+  FIJOS_RUBROS.forEach(function(r){
+    var d = r.amt - rubroPago(r);
+    if(d > 0.005) esc.push(['+ '+r.nom, esc[esc.length-1][1] + d]);
+  });
+  var estres = '<div style="padding:8px 10px;background:var(--s3);font-family:\'DM Mono\',monospace;font-size:8px;'
+    + 'color:var(--mu);letter-spacing:.08em;text-transform:uppercase">Estrés · si el ingreso para y vuelven los rubros</div>'
+    + esc.map(function(e,i){
+        var m = e[1]>0 ? colQ/e[1] : 0;
+        return '<div style="display:flex;justify-content:space-between;padding:5px 10px;'
+          + 'border-bottom:1px solid var(--bd);font-family:\'DM Mono\',monospace;font-size:10px">'
+          + '<span style="color:'+(i?'var(--mu)':'var(--tx)')+'">'+e[0]+'</span>'
+          + '<span><span style="color:var(--mu2)">'+fQ(e[1])+'</span>  '
+          + '<span style="font-weight:800;color:'+(m>=4?'var(--gr)':'var(--rd)')+'">'+m.toFixed(2)+' m</span></span></div>';
+      }).join('');
+
+  var aviso = '';
+  if(BASE_MENSUAL > PROMEDIO_ING_REF()){
+    aviso = '<div style="padding:8px 10px;background:rgba(242,92,92,.12);border-bottom:1px solid var(--bd);'
+      + 'font-family:\'DM Mono\',monospace;font-size:9px;color:var(--rd);line-height:1.6">'
+      + '⚠️ La base ('+fQ(BASE_MENSUAL)+') excede el ingreso de referencia ('+fQ(PROMEDIO_ING_REF())+'). '
+      + 'Q2 no completará la inversión: se recorta primero, por diseño.</div>';
+  }
+
+  var BTN = 'flex:1;background:var(--s3);border:1px solid var(--bd2);color:var(--tx);border-radius:6px;'
+          + 'padding:7px;font-family:\'DM Mono\',monospace;font-size:9px;cursor:pointer';
+  var acciones = '<div style="display:flex;gap:6px;padding:8px 10px;background:var(--s2)">'
+    + '<button style="'+BTN+'" onclick="agregarRubro()">+ agregar rubro</button>'
+    + '<button style="'+BTN+'color:var(--mu)" onclick="restaurarRubros()">restaurar de fábrica</button>'
+    + '</div>';
+  document.getElementById('fijos-list').innerHTML = aviso + rows + acciones + tot + metas + estres;
   var togTotal = document.getElementById('fijos-toggle-total');
-  if(togTotal) togTotal.textContent = 'Q'+total.toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(togTotal) togTotal.textContent = fQ(FIJOS_TOTAL);
 }
 
-function renderSubsEnt(){
-  // Buscar el div de distribución de disfrute e inyectar sub-rubros
-  var tc = ST.tc || 7.75;
-  var totalUsd = SUBS_ENT.reduce(function(s,x){return s+x.usd;},0);
-  var totalQ   = totalUsd * tc;
-  var rows = SUBS_ENT.map(function(s){
-    return '<div class="subs-row">'
-      +'<span class="subs-nom">'+s.nom+'</span>'
-      +'<span class="subs-usd">$'+s.usd.toFixed(2)+' <span style="color:var(--mu2);font-size:9px">'+s.freq+'</span></span>'
-      +'</div>';
-  }).join('');
-  var footer = '<div class="subs-footer">'
-    +'<span>comprometido de Disfrute</span>'
-    +'<strong>~$'+totalUsd.toFixed(0)+' · Q'+totalQ.toFixed(0)+'</strong>'
-    +'</div>';
-  var wrap = document.getElementById('subs-ent-wrap');
-  if(wrap) wrap.innerHTML = '<div class="subs-title">🎬 Suscripciones entretenimiento</div>' + rows + footer;
-}
+/* renderSubsEnt() eliminada [2-dic-2026 · REGLAS §13]. Buscaba un
+   contenedor #subs-ent-wrap que nunca existio en el markup, asi que era un
+   no-op protegido por if(wrap). El panel vivo es renderLulubit(). Los datos
+   de SUBS_ENT siguen en uso via SUBS_Q_MENSUAL() para LULU_CATS. */
 
 // ── REEMBOLSOS PENDIENTES ─────────────────────────────────────────
 var _fijosOpen = false;
@@ -4596,12 +4793,12 @@ async function fetchBtcPrice(forzar){
 })();
 loadSaved();
 loadReimbGasto();
+hidratarPresupuesto();   // metas y pagos editados por JP, antes del primer render
 recalc();
 fetchBtcPrice();          // precio BTC en vivo, sin bloquear el arranque
 renderStats();
 renderDCA();
 renderFijosList();
-renderSubsEnt();
 renderReimb();
 autoSnapshotIfNewMonth();
 renderSnap();
@@ -4611,7 +4808,6 @@ renderPatrimonio();
   if(mi){ const d=ldS(); if(d.metaAbono) mi.value=d.metaAbono; }
   try{ renderMetaAbono(); }catch(e){}
 })();
-pintarModoAbono();
 pintarAbonoChips();
 initTabs();
 // A partir de acá cualquier escritura ya viene de algo que tocaste vos.

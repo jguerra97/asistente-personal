@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- VERSION: 2026-12-02-presupuesto-final-rubros-editables · si ves esto en el hosting, el archivo nuevo SI esta subido -->
+<!-- VERSION: 2026-12-04-mes-flaco-recorte-ordenado · si ves esto en el hosting, el archivo nuevo SI esta subido -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -1675,18 +1675,30 @@ function distribuirQ2(pagoQ2, _luluQ1, _subsMovidasQ1){
   const invYa  = rQ1.invQ1      || 0;
 
   // Diferencias para completar metas
-  const fijQ2  = Math.max(META_FIJOS     - fijYa,  0);
-  const persQ2 = Math.max(META_PERSONAL  - persYa, 0);
-  const ahoQ2  = Math.max(META_AHORRO    - ahoYa,  0);
+  const fijNec  = Math.max(META_FIJOS     - fijYa,  0);
+  const ahoNec  = Math.max(META_AHORRO    - ahoYa,  0);
+  const persNec = Math.max(META_PERSONAL  - persYa, 0);
   const invMeta = Math.max(META_INVERSION - invYa,  0);
 
-  // Protegidos primero
-  const protegido = fijQ2 + persQ2 + ahoQ2;
-  const disponible = Math.max(pagoQ2 - protegido, 0);
+  // [REGLA JP 4-dic-2026] MES FLACO: si el ingreso no alcanza la base, se
+  // recorta en orden. Protegidos: fijos y ahorro. Recorta primero inversion,
+  // despues personal. Antes se asignaba la meta completa de cada rubro sin
+  // topar contra el dinero recibido: el mes podia "repartir" mas de lo que
+  // entro. Enero-2027 es el primer mes con ingreso < BASE.
+  let _resto = Math.max(pagoQ2, 0);
+  const fijQ2  = Math.min(fijNec,  _resto); _resto -= fijQ2;
+  const ahoQ2  = Math.min(ahoNec,  _resto); _resto -= ahoQ2;
+  const persQ2 = Math.min(persNec, _resto); _resto -= persQ2;
+  const invQ2  = Math.min(invMeta, _resto); _resto -= invQ2;
+  const excedente_bantrab = _resto;
 
-  // Inversión con válvula
-  const invQ2 = Math.min(invMeta, disponible);
-  const excedente_bantrab = Math.max(disponible - invMeta, 0);
+  // Faltantes explicitos: lo que el mes NO pudo cubrir
+  const faltaFijos    = +(fijNec  - fijQ2 ).toFixed(2);
+  const faltaAhorro   = +(ahoNec  - ahoQ2 ).toFixed(2);
+  const faltaPersonal = +(persNec - persQ2).toFixed(2);
+  const faltaInv      = +(invMeta - invQ2 ).toFixed(2);
+  const faltaTotal    = +(faltaFijos + faltaAhorro + faltaPersonal + faltaInv).toFixed(2);
+  const mesFlaco      = faltaTotal > 0.01;
 
   // Para compatibilidad con renders
   const fijQ2_out = fijQ2;
@@ -1708,7 +1720,8 @@ function distribuirQ2(pagoQ2, _luluQ1, _subsMovidasQ1){
           subs, lulu, caso, subsPend, luluPend,
           persQ2, ahoQ2, invQ2, excedente_bantrab,
           exc_bi: rep.bi, exc_ban: rep.ban, exc_pers: rep.pers, exc_abono: rep.abono,
-          invRecortada: Math.max(invMeta - invQ2, 0)};
+          invRecortada: faltaInv,
+          faltaFijos, faltaAhorro, faltaPersonal, faltaInv, faltaTotal, mesFlaco};
 }
 
 /* distribuir() legacy eliminada [2-dic-2026] · nunca se llamaba */
@@ -1760,6 +1773,9 @@ function renderQCasos(r, pago, quincena){
     rows.push({lbl:'✈️ Bantrab · ahorro (dif.)',       q:(r.ahoQ2||0),         c:'var(--go)'});
     if((r.invQ2||0)>0) rows.push({lbl:'₿ Exchange · inversión', q:-(r.invQ2||0), c:(r.invRecortada||0)>0?'#f59e0b':'var(--go)'});
     if((r.invRecortada||0)>0) rows.push({lbl:'⚠️ Inversión recortada', q:r.invRecortada||0, c:'#f59e0b'});
+    if((r.faltaPersonal||0)>0) rows.push({lbl:'⚠️ Personal recortado', q:r.faltaPersonal||0, c:'#f59e0b'});
+    if((r.faltaAhorro||0)>0)   rows.push({lbl:'🚨 Ahorro sin cubrir', q:r.faltaAhorro||0, c:'var(--rd)'});
+    if((r.faltaFijos||0)>0)    rows.push({lbl:'🚨 FIJOS sin cubrir', q:r.faltaFijos||0, c:'var(--rd)'});
     if((r.excedente_bantrab||0)>1){
       /* Linea de referencia: cuanto sobro ANTES de repartirlo. No mueve
          dinero (ref:true), solo evita tener que sumar los tres destinos

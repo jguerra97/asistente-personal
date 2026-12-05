@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- VERSION: 2026-12-04-mes-flaco-recorte-ordenado · si ves esto en el hosting, el archivo nuevo SI esta subido -->
+<!-- VERSION: 2026-12-05-resumen-mes-real-no-metas · si ves esto en el hosting, el archivo nuevo SI esta subido -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -2247,16 +2247,39 @@ function renderResumenMes(ingTotal, tf, excMes, dMes, btcQ, invRestQ, tQ1, tQ2){
   const _SM = splitVigente();
   const sinDistE = Math.max(excMes - (excBiE + excBanE + excPersE + excAbonoE), 0);
 
-  const invRecBadgeHTML = invRecMes>0
-    ? `<div style="font-family:'DM Mono',monospace;font-size:9px;color:#f59e0b;padding:4px 8px;background:rgba(245,158,11,.1);border-radius:4px;margin-bottom:8px">⚠️ Inversión recortada —Q${Math.round(invRecMes)} · mes corto</div>`
+  // [FIX 5-dic-2026] El resumen imprimia las METAS, no lo REPARTIDO. En un mes
+  // normal coinciden; en un mes flaco (ingreso < BASE) el panel de Q2 mostraba
+  // "Personal recortado" mientras este resumen seguia diciendo que personal
+  // recibio su meta completa. Dos paneles del mismo tracker se contradecian.
+  const fijMesReal  = (_rQ1early?.fijQ1 || 0)      + (_rQ2early?.fijQ2  || 0);
+  const persMesReal = (_rQ1early?.personalQ1 || 0) + (_rQ2early?.persQ2 || 0);
+  const ahoMesReal  = (_rQ1early?.ahorroQ1 || 0)   + (_rQ2early?.ahoQ2  || 0);
+  const faltaFijMes  = +((_rQ2early?.faltaFijos    || 0)).toFixed(2);
+  const faltaPersMes = +((_rQ2early?.faltaPersonal || 0)).toFixed(2);
+  const faltaAhoMes  = +((_rQ2early?.faltaAhorro   || 0)).toFixed(2);
+  const faltaMesTot  = +(faltaFijMes + faltaPersMes + faltaAhoMes + invRecMes).toFixed(2);
+
+  const bq = (n,txt,col,bg) => n>0.5
+    ? `<div style="font-family:'DM Mono',monospace;font-size:9px;color:${col};padding:4px 8px;background:${bg};border-radius:4px;margin-bottom:4px">${txt} —Q${Math.round(n)}</div>`
     : '';
+  const invRecBadgeHTML =
+      bq(faltaFijMes , '🚨 FIJOS sin cubrir'   , 'var(--rd)', 'rgba(239,68,68,.12)')
+    + bq(faltaAhoMes , '🚨 Ahorro sin cubrir'  , 'var(--rd)', 'rgba(239,68,68,.12)')
+    + bq(faltaPersMes, '⚠️ Personal recortado' , '#f59e0b'  , 'rgba(245,158,11,.1)')
+    + bq(invRecMes   , '⚠️ Inversión recortada', '#f59e0b'  , 'rgba(245,158,11,.1)')
+    + (faltaMesTot>0.5
+        ? `<div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--mu2);padding:4px 8px;margin-bottom:8px">mes corto · el ingreso no alcanzó la base por Q${Math.round(faltaMesTot)}</div>`
+        : '');
   const rows=[
     {lbl:'💰 Ingreso total del mes',         q:ingTotal,                c:'var(--gr)', bold:true},
     {lbl:'─',                                q:null,                    c:'',          sep:true},
-    {lbl:'🏦 Ahorro BI · fijos',            q:-META_FIJOS,             c:'var(--rd)'},
-    {lbl:'🍽️ Personal (salidas+buffer)',    q:-META_PERSONAL,          c:'var(--mu)'},
+    {lbl:'🏦 Ahorro BI · fijos'+(faltaFijMes>0.5?' (parcial)':''),
+       q:-fijMesReal,  c:faltaFijMes>0.5?'#f59e0b':'var(--rd)'},
+    {lbl:'🍽️ Personal (salidas+buffer)'+(faltaPersMes>0.5?' (recortado)':''),
+       q:-persMesReal, c:faltaPersMes>0.5?'#f59e0b':'var(--mu)'},
     // Subs incluidas dentro de META_PERSONAL — no se muestran por separado
-    {lbl:'✈️ Bantrab · ahorro fijo',         q:META_AHORRO,             c:'#9d7ff0'},
+    {lbl:'✈️ Bantrab · ahorro fijo'+(faltaAhoMes>0.5?' (parcial)':''),
+       q:ahoMesReal,   c:faltaAhoMes>0.5?'#f59e0b':'#9d7ff0'},
     ...((excBiE+excBanE+excPersE+excAbonoE)>1
       ? [{lbl:'📊 Excedente del mes', q:excBiE+excBanE+excPersE+excAbonoE, c:'var(--ac)', ref:true,
           note:'lo que sobró tras fijos, personal, ahorro e inversión'}]
@@ -2270,6 +2293,10 @@ function renderResumenMes(ingTotal, tf, excMes, dMes, btcQ, invRestQ, tQ1, tQ2){
     {lbl:'₿  Exchange · inversión',         q:-(invMesQ||0),           c:invRecMes>0?'#f59e0b':'var(--go)'},
     {lbl:'─',                               q:null,               c:'',          sep:true},
     {lbl:'✅ Sin distribuir (debe ser 0)', q:sinDistE,           c:sinDistE>1?'var(--yw)':'var(--gr)', bold:true},
+    ...(faltaMesTot>0.5
+      ? [{lbl:'⚠️ Metas sin cubrir este mes', q:faltaMesTot, c:'#f59e0b', bold:true,
+          note:'el ingreso no alcanzó la BASE · se recortó en orden inversión → personal'}]
+      : []),
   ];
 
   body.innerHTML=invRecBadgeHTML+rows.map(r=>{

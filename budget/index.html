@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- VERSION: 2026-12-05-resumen-mes-real-no-metas · si ves esto en el hosting, el archivo nuevo SI esta subido -->
+<!-- VERSION: 2026-12-05-cobros-y-chequeo-real · si ves esto en el hosting, el archivo nuevo SI esta subido -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -2245,7 +2245,7 @@ function renderResumenMes(ingTotal, tf, excMes, dMes, btcQ, invRestQ, tQ1, tQ2){
   const excPersE = _rQ2early?.exc_pers || 0;
   const excAbonoE= _rQ2early?.exc_abono|| 0;
   const _SM = splitVigente();
-  const sinDistE = Math.max(excMes - (excBiE + excBanE + excPersE + excAbonoE), 0);
+  const _excTot = excBiE + excBanE + excPersE + excAbonoE;
 
   // [FIX 5-dic-2026] El resumen imprimia las METAS, no lo REPARTIDO. En un mes
   // normal coinciden; en un mes flaco (ingreso < BASE) el panel de Q2 mostraba
@@ -2258,6 +2258,10 @@ function renderResumenMes(ingTotal, tf, excMes, dMes, btcQ, invRestQ, tQ1, tQ2){
   const faltaPersMes = +((_rQ2early?.faltaPersonal || 0)).toFixed(2);
   const faltaAhoMes  = +((_rQ2early?.faltaAhorro   || 0)).toFixed(2);
   const faltaMesTot  = +(faltaFijMes + faltaPersMes + faltaAhoMes + invRecMes).toFixed(2);
+  // Chequeo real: ingreso menos TODO lo repartido. Antes se derivaba del
+  // excedente y por eso no podia detectar un descuadre [JP 5-dic-2026].
+  const repartidoMes = fijMesReal + persMesReal + ahoMesReal + (invMesQ||0) + _excTot;
+  const sinDistE = +(ingTotal - repartidoMes).toFixed(2);
 
   const bq = (n,txt,col,bg) => n>0.5
     ? `<div style="font-family:'DM Mono',monospace;font-size:9px;color:${col};padding:4px 8px;background:${bg};border-radius:4px;margin-bottom:4px">${txt} —Q${Math.round(n)}</div>`
@@ -2273,8 +2277,13 @@ function renderResumenMes(ingTotal, tf, excMes, dMes, btcQ, invRestQ, tQ1, tQ2){
   const rows=[
     {lbl:'💰 Ingreso total del mes',         q:ingTotal,                c:'var(--gr)', bold:true},
     {lbl:'─',                                q:null,                    c:'',          sep:true},
+    // [FIX 5-dic-2026] Los cobros van a Monetaria, no a Ahorro BI. El resumen
+    // los metia dentro de 'Ahorro BI · fijos' y por eso no cuadraba contra los
+    // paneles de Q1/Q2, que si parten la linea [detectado por JP 5-dic-2026].
+    {lbl:'🏦 Monetaria · cobros',
+       q:-Math.min(COBROS_BANCARIOS(), fijMesReal), c:'var(--mu)'},
     {lbl:'🏦 Ahorro BI · fijos'+(faltaFijMes>0.5?' (parcial)':''),
-       q:-fijMesReal,  c:faltaFijMes>0.5?'#f59e0b':'var(--rd)'},
+       q:-Math.max(fijMesReal-COBROS_BANCARIOS(),0), c:faltaFijMes>0.5?'#f59e0b':'var(--rd)'},
     {lbl:'🍽️ Personal (salidas+buffer)'+(faltaPersMes>0.5?' (recortado)':''),
        q:-persMesReal, c:faltaPersMes>0.5?'#f59e0b':'var(--mu)'},
     // Subs incluidas dentro de META_PERSONAL — no se muestran por separado
@@ -2292,7 +2301,8 @@ function renderResumenMes(ingTotal, tf, excMes, dMes, btcQ, invRestQ, tQ1, tQ2){
     {lbl:'🔧 Monetaria · personal '+pctTxt(_SM.pers),  q:-excPersE,     c:'var(--mu)'},
     {lbl:'₿  Exchange · inversión',         q:-(invMesQ||0),           c:invRecMes>0?'#f59e0b':'var(--go)'},
     {lbl:'─',                               q:null,               c:'',          sep:true},
-    {lbl:'✅ Sin distribuir (debe ser 0)', q:sinDistE,           c:sinDistE>1?'var(--yw)':'var(--gr)', bold:true},
+    {lbl:(Math.abs(sinDistE)>0.5?'🚨':'✅')+' Sin distribuir (debe ser 0)', q:sinDistE,
+       c:Math.abs(sinDistE)>0.5?'var(--rd)':'var(--gr)', bold:true},
     ...(faltaMesTot>0.5
       ? [{lbl:'⚠️ Metas sin cubrir este mes', q:faltaMesTot, c:'#f59e0b', bold:true,
           note:'el ingreso no alcanzó la BASE · se recortó en orden inversión → personal'}]

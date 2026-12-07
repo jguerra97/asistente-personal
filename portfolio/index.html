@@ -1384,8 +1384,20 @@ async function load(){
   rb.classList.add('busy');sp.classList.add('go');
   document.getElementById('ts').textContent='Actualizando precios...';
   applyS();
-  const cgIds=['hyperliquid','ondo-finance','render-token','pyth-network','lcx','popcat','plasma','bitcoin','avalanche-2'];
+  // [FIX 7-dic-2026] antes esta lista estaba escrita a mano. Cada activo nuevo nacia
+  // sin precio live en silencio (paso con ETH, MSTRX y NVDAX) y seguia pidiendo
+  // 'avalanche-2' despues de cerrar AVAX. Ahora se arma de los propios arreglos:
+  // agregar un activo con id basta para que entre al feed.
+  const cgIds=[...new Set([...L1,...L2,...L3,...BROKER].map(a=>a.id).filter(Boolean))];
   const px=await fetchCG(cgIds);
+  // Registrar que el feed corrio y que ids respondieron: sin esto no hay forma de
+  // distinguir "todavia no actualiza" de "el id esta mal y nunca va a responder".
+  try{
+    window.__feedTs = Date.now();
+    window.__feedOk = new Set(Object.keys(px||{}));
+    svS('__feed','ts',window.__feedTs);
+    svS('__feed','ids',[...window.__feedOk].join(','));
+  }catch(e){}
   if(Object.keys(px).length===0){
     document.getElementById('ts').textContent='⚠ Sin conexión a CoinGecko — usando precios guardados';
   }
@@ -2014,11 +2026,18 @@ const PRECIO_STALE_DIAS = 7;
 function edadPrecio(tick, esLive){
   let ts=null;
   try{ ts = ldS()[tick]?.priceTs || null; }catch(e){}
-  // Sin fecha y con feed live = todavia no ha corrido la primera actualizacion.
-  // Eso no es un precio viejo, es un precio sin estrenar: no se alarma.
-  if(!ts) return esLive
-    ? {txt:'esperando feed', dias:null, stale:false, col:'var(--mu)'}
-    : {txt:'sin fecha', dias:null, stale:true, col:'var(--rd)'};
+  // Tres estados distintos, no dos:
+  //  a) manual sin fecha            -> rojo, nunca se ha fechado
+  //  b) live, el feed aun no corre  -> gris, no es alarma
+  //  c) live, el feed YA corrio y este activo no vino -> ambar: el id esta mal
+  if(!ts){
+    if(!esLive) return {txt:'sin fecha', dias:null, stale:true, col:'var(--rd)'};
+    let corrio=false;
+    try{ corrio = !!(window.__feedTs || ldS()['__feed']?.ts); }catch(e){}
+    return corrio
+      ? {txt:'sin respuesta del feed · revisá el id', dias:null, stale:true, col:'#f59e0b'}
+      : {txt:'esperando feed', dias:null, stale:false, col:'var(--mu)'};
+  }
   const dias=(Date.now()-ts)/86400000;
   const txt = dias<0.042 ? 'hace un momento'
             : dias<1     ? 'hace '+Math.round(dias*24)+'h'

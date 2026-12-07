@@ -827,8 +827,10 @@ const BROKER=[
   // Los tiers ($200/$350/$500/$750) son escala correcta y alcanzable: el ATH de MSTR
   // está ~88% arriba de $64.40, o sea ~$537, con lo que T1 y T2 quedan BAJO su ATH.
   // mNAV hoy 1.12 (rango 52 sem 0.92-1.33): el trigger de compra >1.2x NO está activo.
-  {tick:'MSTRX',name:'MicroStrategy (tokenizado)',col:'#e8a020',ico:'M',qty:25.8, entry:150.0198, price:62.22,   strat:'exit', sl:'Hold · triggers documentados',  note:'25.8 unidades · prom $150.02 · -58.5% · la mayor pérdida en dólares de la cartera ($2,265.08 = 47% de toda la pérdida) · sigue a MSTR casi 1:1 (MSTR cerró $64.40 el 4-dic-2026, descuento 3.4%) · mNAV 1.12, el trigger de compra >1.2x no está activo · MSTR acumula ~$23,000M de pérdida no realizada en su BTC'},
-  {tick:'NVDAX',name:'NVIDIA (tokenizado)',col:'#76b900',ico:'N',qty:1.078, entry:149.6289, price:139.46, strat:'exit', sl:'Sin tier definido',  note:'[NUEVO en el tracker 7-dic-2026] 1.078 unidades · prom $149.63 · -6.8% · [PENDIENTE] sin tier: no aporta a la proyección hasta que lo definas'},
+  // [7-dic-2026] id de CoinGecko: xStocks de Backed. Live, pero editable:true conserva
+  // el input manual por si el feed del tokenizado se despega del precio de tu plataforma.
+  {tick:'MSTRX',id:'microstrategy-xstock',editable:true,name:'MicroStrategy (tokenizado)',col:'#e8a020',ico:'M',qty:25.8, entry:150.0198, price:62.22,   strat:'exit', sl:'Hold · triggers documentados',  note:'25.8 unidades · prom $150.02 · -58.5% · la mayor pérdida en dólares de la cartera ($2,265.08 = 47% de toda la pérdida) · sigue a MSTR casi 1:1 (MSTR cerró $64.40 el 4-dic-2026, descuento 3.4%) · mNAV 1.12, el trigger de compra >1.2x no está activo · MSTR acumula ~$23,000M de pérdida no realizada en su BTC'},
+  {tick:'NVDAX',id:'nvidia-xstock',editable:true,name:'NVIDIA (tokenizado)',col:'#76b900',ico:'N',qty:1.078, entry:149.6289, price:139.46, strat:'exit', sl:'Sin tier definido',  note:'[NUEVO en el tracker 7-dic-2026] 1.078 unidades · prom $149.63 · -6.8% · [PENDIENTE] sin tier: no aporta a la proyección hasta que lo definas'},
   {tick:'BTC', id:'bitcoin', name:'Bitcoin (Lava+DCA)', col:'#f7931a',ico:'₿',qty:0.14798116,entry:46378.11,  price:46373.40,   strat:'dca',  sl:'DCA perpetuo',   note:'Colchón LF · DCA · entrada promedio $46,378.11 · hoy $46,373.40: prácticamente en costo tras haber estado -12.4%'},
 ];
 
@@ -1282,9 +1284,9 @@ function renderBroker(){
       <div class="bg-fields">
         <div class="bg-field"><label>Cantidad</label><input class="bg-inp" type="number" value="${a.qty}" step="any" min="0" onchange="onBQ('${a.tick}',this.value)"></div>
         <div class="bg-field"><label>Precio entrada</label><input class="bg-inp" type="number" value="${a.entry}" step="any" min="0" onchange="onBE('${a.tick}',this.value)"></div>
-        ${a.id
-          ? `<div class="bg-field"><label>Precio actual</label><div class="bg-inp curr" style="display:flex;align-items:center;justify-content:flex-end;gap:5px;cursor:default"><span style="font-size:8px;color:var(--gr)">●</span>${a.price.toLocaleString('en-US',{maximumFractionDigits:a.price<10?4:2})}</div></div>`
-          : `<div class="bg-field"><label>Precio actual ✏</label><input class="bg-inp curr" type="number" value="${a.price}" step="any" min="0" onchange="onBP('${a.tick}',this.value)"></div>`}
+        ${(a.id && !a.editable)
+          ? `<div class="bg-field"><label>Precio actual</label><div class="bg-inp curr" style="display:flex;align-items:center;justify-content:flex-end;gap:5px;cursor:default"><span style="font-size:8px;color:var(--gr)">●</span>${a.price.toLocaleString('en-US',{maximumFractionDigits:a.price<10?4:2})}</div>${badgePrecio(a.tick,!!a.id)}</div>`
+          : `<div class="bg-field"><label>Precio actual ✏${a.id?' · live':''}</label><input class="bg-inp curr" type="number" value="${a.price}" step="any" min="0" onchange="onBP('${a.tick}',this.value)" style="${edadPrecio(a.tick,!!a.id).stale?'border-color:rgba(242,92,92,.55)':''}">${badgePrecio(a.tick,!!a.id)}</div>`}
         <div class="bg-field"><label>Invertido</label><div style="font-family:'DM Mono',monospace;font-size:11px;padding:4px 0;color:var(--mu)">${fm(cst)}</div></div>
       </div>
 
@@ -2001,7 +2003,35 @@ function onQC(tick,val){const v=parseFloat(val);if(isNaN(v)||v<0)return;const a=
 function onEC(tick,val){const v=parseFloat(val);if(isNaN(v)||v<=0)return;const a=[...L1,...L2,...L3].find(x=>x.tick===tick);if(a){a.entry=v;svS(tick,'entry',v);load();}}
 function onBQ(tick,val){const v=parseFloat(val);if(isNaN(v)||v<0)return;const a=BROKER.find(x=>x.tick===tick);if(a){a.qty=v;svS(tick,'qty',v);load();}}
 function onBE(tick,val){const v=parseFloat(val);if(isNaN(v)||v<=0)return;const a=BROKER.find(x=>x.tick===tick);if(a){a.entry=v;svS(tick,'entry',v);load();}}
-function onBP(tick,val){const v=parseFloat(val);if(isNaN(v)||v<=0)return;const a=BROKER.find(x=>x.tick===tick);if(a){a.price=v;svS(tick,'price',v);load();}}
+// [FIX 7-dic-2026] el precio manual ahora queda fechado: sin esto no habia forma de
+// saber que un precio escrito a mano llevaba meses sin tocarse (caso MSTRX $166.43).
+function onBP(tick,val){const v=parseFloat(val);if(isNaN(v)||v<=0)return;const a=BROKER.find(x=>x.tick===tick);if(a){a.price=v;svS(tick,'price',v);svS(tick,'priceTs',Date.now());load();}}
+
+// ── EDAD DEL PRECIO ────────────────────────────────────────────
+// Un precio viejo se lee igual que uno vigente y eso ya costo caro una vez.
+// Umbral: 7 dias [DECISION JP 7-dic-2026].
+const PRECIO_STALE_DIAS = 7;
+function edadPrecio(tick, esLive){
+  let ts=null;
+  try{ ts = ldS()[tick]?.priceTs || null; }catch(e){}
+  // Sin fecha y con feed live = todavia no ha corrido la primera actualizacion.
+  // Eso no es un precio viejo, es un precio sin estrenar: no se alarma.
+  if(!ts) return esLive
+    ? {txt:'esperando feed', dias:null, stale:false, col:'var(--mu)'}
+    : {txt:'sin fecha', dias:null, stale:true, col:'var(--rd)'};
+  const dias=(Date.now()-ts)/86400000;
+  const txt = dias<0.042 ? 'hace un momento'
+            : dias<1     ? 'hace '+Math.round(dias*24)+'h'
+            : dias<2     ? 'ayer'
+            :              'hace '+Math.floor(dias)+'d';
+  const stale = dias>=PRECIO_STALE_DIAS;
+  return {txt, dias, stale, col: stale?'var(--rd)':(dias>=2?'#f59e0b':'var(--gr)')};
+}
+function badgePrecio(tick, esLive){
+  const e=edadPrecio(tick, esLive);
+  return '<div style="font-family:\'DM Mono\',monospace;font-size:8px;margin-top:3px;color:'+e.col+'">'
+    + (e.stale?'⚠ ':'● ') + 'precio ' + e.txt + (e.stale?' · ACTUALIZALO':'') + '</div>';
+}
 
 // ── SISTEMA DE CAPITAL HISTÓRICO ──────────────────────────────────
 // snapshot inicial congelado + registro de compras/ventas

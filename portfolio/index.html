@@ -475,7 +475,7 @@ td:first-child{text-align:left;}
 </div>
 <div id="apal-grid"></div>
 
-<!-- META $88K (cripto + MSTR para reducir cuota hipoteca) -->
+<!-- META $88K (cripto + MSTRX para reducir cuota hipoteca) -->
 <div class="sec">
   <div class="ld" style="background:var(--gr);box-shadow:0 0 6px var(--gr)"></div>
   <div class="lt">Meta $88,000</div>
@@ -678,7 +678,7 @@ td:first-child{text-align:left;}
 </script>
 
 <div class="foot">
-  HYPE, ONDO, RENDER, PYTH vía CoinGecko · MSTR/BTC precio manual<br>
+  HYPE, ONDO, RENDER, PYTH, ETH vía CoinGecko · MSTRX/NVDAX precio manual<br>
   ✏ Cantidad y precio de entrada editables · Guardado automático en este navegador
 </div>
 </div>
@@ -792,28 +792,44 @@ function applyS(){
 }
 
 const L1=[
-  {id:'hyperliquid', tick:'HYPE',name:'Hyperliquid',   col:'#3db8f5',ico:'H',qty:48.36,      entry:36.53,  strat:'dca', sl:'DCA · Motor principal'},
-  {id:'ondo-finance',tick:'ONDO',name:'Ondo Finance',  col:'#818cf8',ico:'O',qty:5945.44,    entry:0.2572, strat:'hold',sl:'PAUSADO · overhang CEX'},
+  // [DATO · captura app 6-dic-2026 18:31] cantidades y entradas conciliadas contra valor y P&L
+  {id:'hyperliquid', tick:'HYPE',name:'Hyperliquid',   col:'#3db8f5',ico:'H',qty:77.75,      entry:53.8394, price:62.48,  strat:'dca', sl:'DCA · Motor principal'},
+  {id:'ondo-finance',tick:'ONDO',name:'Ondo Finance',  col:'#818cf8',ico:'O',qty:11326.93,   entry:0.29770, price:0.2297, strat:'hold',sl:'PAUSADO · overhang CEX'},
 ];
 const L2=[
-  {id:'render-token',   tick:'RENDER',name:'Render Network',   col:'#ff4d4d',ico:'R',qty:1980.92, entry:1.93,   target:10.00, price:2.06,
+  {id:'render-token',   tick:'RENDER',name:'Render Network',   col:'#ff4d4d',ico:'R',qty:1386.65, entry:1.93,   target:10.00, price:1.057,
    note:'Cómputo GPU descentralizado · reemplazó AKT 14oct2026 · uso verificable y creciente: 79.7M frames históricos, subred Salad con 60,000 máquinas activas en 180+ países (abr2026), uso +87% interanual en 2025 · 80.4% del supply circulando · mcap $1.04B · pico histórico de mcap ~$5.2B · [FILL 14-oct-2026] 1,980.92 tokens a $1.93 = $3,823.18'},
-  {id:'pyth-network',tick:'PYTH',name:'Pyth Network (PYTH)',col:'#7c3aed',ico:'🔮',qty:7143, entry:0.042, target:5.00, price:0.042,
+  {id:'pyth-network',tick:'PYTH',name:'Pyth Network (PYTH)',col:'#7c3aed',ico:'🔮',qty:40301.51, entry:0.055117, target:5.00, price:0.04211,
    note:'Oráculo de datos financieros · "el LINK de Solana" · reemplazó FET 30jul · infra de datos de baja latencia · suelo profundo (ATH $1.15 mar2024, -96%) · patrón Render'},
+  // [NUEVO 6-dic-2026] ETH · 0.52848 a $1,436.11 = $758.96 · salió del apartado de Q11,358.60
+  // Entró ANTES del FOMC del 9, no el 10 como preveía el plan [DECISION JP 6-dic-2026].
+  // Tesis declarada: "activo sólido por viejo". ATH $4,955 (ago-2025), hoy -71.0%.
+  // [PENDIENTE §5.5] invalidación de tesis sin escribir.
+  // §4.10 DISTANCIA: espacio 3.45x al ATH x captura 3.7% de cartera = 1.28 puntos de cobertura.
+  {id:'ethereum', tick:'ETH', name:'Ethereum', col:'#627eea',ico:'Ξ',qty:0.52848, entry:1436.1094, target:4955.00, price:1437.8,
+   note:'Comprado 6-dic-2026 a $1,436.11 · ATH $4,955 ago-2025, hoy -71% · la antigüedad es filtro contra el cero (§11.2), no tesis de recuperación · ETF spot con salidas de $1.37B · Glamsterdam retrasado · pq-devnet-2 (8-dic) es testnet sin fecha de mainnet · la oferta volvió a crecer al frenarse la quema'},
 ];
 // ── L3 · APUESTAS ASIMÉTRICAS ──────────────────────────────────
 const L3=[
-  {id:'lcx',          tick:'LCX',  name:'LCX Exchange',   col:'#00c8a0',ico:'L',qty:12096.8, entry:0.0248,  target:0.564,  price:0.0248,
+  {id:'lcx',          tick:'LCX',  name:'LCX Exchange',   col:'#00c8a0',ico:'L',qty:13926.72, entry:0.045013, target:0.564,  price:0.02604,
    note:'Exchange regulado Liechtenstein · 8 licencias FMA · MiCA jul2026 · ATH $0.564 nov2021'},
-  {id:'popcat',       tick:'POPCAT',name:'Popcat',        col:'#ff9f1c',ico:'P',qty:6438,    entry:0.046601,target:1.30,   price:0.046601,
+  {id:'popcat',       tick:'POPCAT',name:'Popcat',        col:'#ff9f1c',ico:'P',qty:6443,    entry:0.045404,target:1.30,   price:0.02389,
    note:'Meme de Solana · ATH $2.07 nov2024 · 100% del supply ya circula (979.93M de 979.97M max): cero dilución pendiente · 128,912 holders · volumen 18.5% del mcap, el más alto por tamaño del libro · top-10 concentra 30.77%'},
-  {id:'plasma',       tick:'XPL',  name:'Plasma',         col:'#00d4aa',ico:'X',qty:2542,     entry:0.118,   target:3.00,   price:0.118,
+  {id:'plasma',       tick:'XPL',  name:'Plasma',         col:'#00d4aa',ico:'X',qty:4929.19,  entry:0.089613,target:3.00,   price:0.02329,
    note:'L1 para settlement de stablecoins · ATH $1.692 sep2025 · absorbió unlock de 1.8B tokens sep2026 subiendo 34%'},
 ];
 
 const BROKER=[
-  {tick:'MSTR',name:'MicroStrategy (Schwab)',col:'#e8a020',ico:'M',qty:18.46, entry:172.10, price:166.43,   strat:'exit', sl:'Hold · triggers documentados',  note:'18.46 acc · prom $172.10 · no compra sin triggers (mNAV >1.2x · breakout $205 · BTC >$90K)'},
-  {tick:'BTC', id:'bitcoin', name:'Bitcoin (Lava+DCA)', col:'#f7931a',ico:'₿',qty:0.10438,entry:34000,  price:81093,   strat:'dca',  sl:'DCA perpetuo',   note:'Colchón LF · DCA $50/sem · entrada promedio ~$34K'},
+  // [DATO · captura app 6-dic-2026] MSTRX es el tokenizado de MSTR.
+  // [CERRADO 7-dic-2026] El "spread" era un precio viejo en este archivo, no un spread real.
+  // MSTR cerró $64.40 el 4-dic-2026 [DATO The Block]; el tracker traía $166.43 quemado.
+  // MSTRX $62.22 vs MSTR $64.40 = 3.4% de descuento: sigue a la acción casi 1:1.
+  // Los tiers ($200/$350/$500/$750) son escala correcta y alcanzable: el ATH de MSTR
+  // está ~88% arriba de $64.40, o sea ~$537, con lo que T1 y T2 quedan BAJO su ATH.
+  // mNAV hoy 1.12 (rango 52 sem 0.92-1.33): el trigger de compra >1.2x NO está activo.
+  {tick:'MSTRX',name:'MicroStrategy (tokenizado)',col:'#e8a020',ico:'M',qty:25.8, entry:150.0198, price:62.22,   strat:'exit', sl:'Hold · triggers documentados',  note:'25.8 unidades · prom $150.02 · -58.5% · la mayor pérdida en dólares de la cartera ($2,265.08 = 47% de toda la pérdida) · sigue a MSTR casi 1:1 (MSTR cerró $64.40 el 4-dic-2026, descuento 3.4%) · mNAV 1.12, el trigger de compra >1.2x no está activo · MSTR acumula ~$23,000M de pérdida no realizada en su BTC'},
+  {tick:'NVDAX',name:'NVIDIA (tokenizado)',col:'#76b900',ico:'N',qty:1.078, entry:149.6289, price:139.46, strat:'exit', sl:'Sin tier definido',  note:'[NUEVO en el tracker 7-dic-2026] 1.078 unidades · prom $149.63 · -6.8% · [PENDIENTE] sin tier: no aporta a la proyección hasta que lo definas'},
+  {tick:'BTC', id:'bitcoin', name:'Bitcoin (Lava+DCA)', col:'#f7931a',ico:'₿',qty:0.14798116,entry:46378.11,  price:46373.40,   strat:'dca',  sl:'DCA perpetuo',   note:'Colchón LF · DCA · entrada promedio $46,378.11 · hoy $46,373.40: prácticamente en costo tras haber estado -12.4%'},
 ];
 
 // ── APALANCADAS · NO SPOT · solo registro ──────────────────────
@@ -821,15 +837,10 @@ const BROKER=[
 // ni cobertura, ni concentración. Es colateral en un exchange, no un token
 // en tu wallet. Se muestra aparte para no mezclar dos cosas distintas.
 const APALANCADAS=[
-  {tick:'AVAX', id:'avalanche-2', name:'Avalanche', col:'#e84142', ico:'A',
-   venue:'BloFin', tipo:'perpetuo USDT', lado:'long', margen:'aislado',
-   colateral:588.73, lev:2, entry:9.928, liq:4.991, qty:118.6,
-   fundingPeriodo:0.0075,   // % por período de 8h [DATO 14-oct-2026]
-   abierta:'14 oct 2026', tier:null,
-   // [DATO · captura BloFin 14-oct-2026 15:17] 118.6 AVAX · margen $588.73 · entrada $9.928
-   // · liquidación $4.991 · aislado 2x. Notional $1,177.46 = 2.0000x exacto.
-   // Margen de mantenimiento implícito 0.272%.
-   note:'Sin tier · corre. Piso del ciclo 2026 $5.71, queda 14.4% arriba de la liquidación. Vigilar $6.50 (evaluar refuerzo de margen) y $13.11 (ahí un 3x tendría el colchón que este 2x tiene hoy).'},
+  // [CERRADA 5-dic-2026] AVAX liquidado en mecha. Pérdida realizada $589.
+  // §15: pérdida histórica es costo hundido, no entra en ningún cálculo.
+  // §17.4 RIESGO DE MECHA != RIESGO DE CARRY, añadida a REGLAS a raíz de esto.
+  // El array queda vacío a propósito: la sección se oculta sola (ver pintarApalancadas).
 ];
 
 const fm=(n,d=2)=>n==null?'—':'$'+n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -1566,7 +1577,7 @@ const HIP_KEY='pf_hipoteca';
 function getHipSaldo(){
   const x=_bx('saldoHip',1,1e9); if(x!=null) return x;
   const v=parseFloat(localStorage.getItem(HIP_KEY));
-  return (!isNaN(v)&&v>0)?v:1444318;
+  return (!isNaN(v)&&v>0)?v:1133089.88;  // [DATO estado de cuenta BI · dic-2026]
 }
 function fuenteSaldo(){
   if(_bx('saldoHip',1,1e9)!=null) return 'budget';
@@ -1634,7 +1645,7 @@ function _bx(campo, min, max){
   return (isFinite(v) && v>=min && v<=max) ? v : null;
 }
 
-const TC_RESPALDO = 7.75;
+const TC_RESPALDO = 7.80;   // [DATO JP 3-dic-2026]
 function getTC(){
   const x=_bx('tc',3,20); if(x!=null) return x;
   try{
@@ -3148,14 +3159,19 @@ function setDistView(v){
 
 // ── TOKENS OBJETIVO PARA META $88K ─────────────────────────────
 // Fórmula: meta_por_activo / precio_ponderado_venta (de TRANCHES)
-// meta_por_activo = ($88K - aporte BTC peak) / 6 activos
+// meta_por_activo = ($88K - aporte BTC peak) / n de claves en ACC_META_COLORS (hoy 6, con ETH)
 // precio_ponderado_venta = promedio ponderado de tranches de cada activo
 const ACC_META_COLORS = {
   'HYPE':   {label:'tokens', color:'#3db8f5'},
   'ONDO':   {label:'tokens', color:'#818cf8'},
   'RENDER': {label:'tokens', color:'#ff4d4d'},
-  'MSTR':   {label:'acciones', color:'#e8a020'},
+  'MSTRX':  {label:'unidades', color:'#e8a020'},
   'PYTH': {label:'tokens', color:'#7c3aed'},
+  // [DECISION JP 7-dic-2026] ETH entra a la meta como activo del motor, no como satelite.
+  // "suma a todo, a la meta, al calculo a todo... es un activo al que le vamos a meter".
+  // Efecto consciente: metaPorActivo pasa de 84,300.47/5 a /6, de $16,860.09 a $14,050.08,
+  // y la meta de tokens de los otros cinco baja 16.7%.
+  'ETH':    {label:'tokens', color:'#627eea'},
 };
 
 // ── PROYECCIÓN A META — TRANCHES Y TRAILING (HARDCODED v2.1) ───
@@ -3173,7 +3189,14 @@ const TRANCHES_DEFAULT = {
   // RENDER: vende 85% en cuatro niveles · el 15% restante corre sin techo.
   // mcap requerido: $4=2.07B · $6=3.11B · $10=5.18B (su propio pico) · $16=8.28B
   'RENDER': { t1: {pct:15, px:4.00},   t2: {pct:20, px:6.00},   t3: {pct:30, px:10.00},  trailing: {pct:20, px:16.00},  moon: null   },
-  'MSTR':   { t1: {pct:20, px:200.0},  t2: {pct:25, px:350.0},  t3: {pct:30, px:500.0},  trailing: {pct:25, px:750.00}, moon: null   },
+  // [VERIFICADO 7-dic-2026] escala correcta: MSTRX sigue a MSTR ~1:1 (62.22 vs 64.40).
+  // Desde $64.40: T1 3.1x · T2 5.4x · T3 7.8x · T4 11.6x. El ATH de MSTR (~$537) queda
+  // entre T3 y T4, así que T1 y T2 no exigen máximos nuevos.
+  'MSTRX':  { t1: {pct:20, px:200.0},  t2: {pct:25, px:350.0},  t3: {pct:30, px:500.0},  trailing: {pct:25, px:750.00}, moon: null   },
+  // [PROPUESTA 7-dic-2026 · NO confirmada por JP] ETH. Editable en la pestaña TIERS.
+  // Lógica: t1 en la MA200 ($2,100), t2 intermedio, t3 en el ATH ($4,955), trailing arriba.
+  // 25% hold permanente, igual que el criterio de BTC pero más chico.
+  'ETH':    { t1: {pct:20, px:2100},   t2: {pct:25, px:3000},   t3: {pct:30, px:4955},   trailing: {pct:25, px:8000},   moon: null   },
   'PYTH': { t1: {pct:15, px:0.10},  t2: {pct:20, px:0.30},   t3: {pct:30, px:0.80},   trailing: {pct:20, px:2.50}, moon: {pct:15, px:5.00} },
   'LCX':    { t1: {pct:20, px:0.496},  t2: {pct:45, px:1.190},  t3: {pct:35, px:1.240},  trailing: null, moon: null },
   // POPCAT: vende 60% en dos niveles, el 40% restante corre sin techo.
@@ -3394,11 +3417,12 @@ function calcProyeccion(){
   Object.keys(TRANCHES).forEach(tick => {
     const t = TRANCHES[tick];
     let qty = 0;
-    if(tick === 'MSTR' || tick === 'BTC'){
-      const a = BROKER.find(x => x.tick === tick);
-      qty = a ? a.qty : 0;
-    } else {
-      const a = L2.find(x => x.tick === tick) || L1.find(x => x.tick === tick) || L3.find(x => x.tick === tick);
+    // [FIX 7-dic-2026] antes preguntaba por 'MSTR' a mano: al renombrar a MSTRX el
+    // lookup caia al else, no lo encontraba y la posicion aportaba 0 a la proyeccion.
+    // Ahora busca en las cuatro listas sin nombres quemados.
+    {
+      const a = L2.find(x => x.tick === tick) || L1.find(x => x.tick === tick)
+             || L3.find(x => x.tick === tick) || BROKER.find(x => x.tick === tick);
       qty = a ? a.qty : 0;
     }
     const avgPx = avgTranche(t);
@@ -3482,7 +3506,7 @@ function renderProy(){
         <div style="font-size:12px;font-weight:800">${r.tick}</div>
         <div style="font-family:'DM Mono',monospace;font-size:13px;font-weight:700;color:#10b981">$${r.valor.toLocaleString('en-US',{maximumFractionDigits:0})}</div>
       </div>
-      <div style="font-size:10px;color:var(--mu);margin-bottom:4px">${r.qty.toLocaleString('en-US',{maximumFractionDigits:2})} ${r.tick==='MSTR'?'acc':'tokens'} · prom. $${r.avgPx.toFixed(r.tick==='ONDO'?3:2)}</div>
+      <div style="font-size:10px;color:var(--mu);margin-bottom:4px">${r.qty.toLocaleString('en-US',{maximumFractionDigits:2})} ${(r.tick==='MSTRX'||r.tick==='NVDAX')?'unidades':'tokens'} · prom. $${r.avgPx.toFixed(r.tick==='ONDO'?3:2)}</div>
       ${['t1','t2','t3'].map((k,idx)=> t[k]
         ? `<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--fg);padding:2px 0"><span>T${idx+1} ${t[k].pct}% @ $${t[k].px.toLocaleString('en-US',{maximumFractionDigits:t[k].px<10?4:0})}</span><span style="color:var(--mu)">→ $${(r.qty*t[k].pct/100*t[k].px).toLocaleString('en-US',{maximumFractionDigits:0})}</span></div>`
         : '').join('')}
@@ -3526,7 +3550,7 @@ function calcAccTargets(){
   const btcAsset = BROKER.find(x=>x.tick==='BTC');
   const btcQty = btcAsset ? btcAsset.qty : 0;
   const btcAporte = btcQty * 0.10 * 250000;
-  // Meta distribuida entre 5 activos operativos
+  // Meta distribuida entre los activos de ACC_META_COLORS (6 desde el 7-dic-2026)
   const META_OP = 88000;
   const metaPorActivo = (META_OP - btcAporte) / Object.keys(ACC_META_COLORS).length;
   // Precio ponderado de venta por activo (de TRANCHES)

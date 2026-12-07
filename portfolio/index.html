@@ -1693,9 +1693,49 @@ const AMORT_KEY = 'pf_amort_q';
    El motor de la hipoteca del budget lo calcula exacto.
    [DATO · tabla BI · estado de cuenta 9-oct-2026] */
 const AMORT_RESPALDO = 4790.37;
+// ── AMORTIZACION REAL ──────────────────────────────────────────
+// [FIX 7-dic-2026 · detectado por JP] Antes el saldo bajaba una cantidad FIJA de
+// capital cada mes (la de hoy). En un prestamo frances el capital CRECE cada mes
+// porque el interes baja, asi que lo lineal estiraba el plazo 52 meses: daba 170
+// cuotas cuando el BI dice 118. Por eso el resumen llegaba a marzo 2041, una fecha
+// en la que la hipoteca lleva 4 anos muerta.
+const HIP_TASA_RESPALDO  = 0.00605;    // mensual · 7.26% anual [DATO estado BI]
+const HIP_CUOTA_RESPALDO = 13518.71;   // capital+interes, SIN el seguro de incendio
+const HIP_I_KEY='pf_hip_i', HIP_C_KEY='pf_hip_cuota';
+function getHipI(){
+  const x=_bx('hipI',0.0001,0.05); if(x!=null) return x;
+  try{ const v=parseFloat(localStorage.getItem(HIP_I_KEY)); if(isFinite(v)&&v>0&&v<0.05) return v; }catch(e){}
+  return HIP_TASA_RESPALDO;
+}
+function getHipCuotaQ(){
+  const x=_bx('hipCuota',1,1e6); if(x!=null) return x;
+  try{ const v=parseFloat(localStorage.getItem(HIP_C_KEY)); if(isFinite(v)&&v>0) return v; }catch(e){}
+  return HIP_CUOTA_RESPALDO;
+}
+// Cuantas cuotas le quedan a la hipoteca por si sola, sin abonos ni cartera.
+// Es el TECHO de cualquier escenario: despues de esa fecha ya no hay deuda que cubrir.
+function mesesHipSola(){
+  let sQ=getHipSaldo(); const i=getHipI(), c=getHipCuotaQ();
+  if(c <= sQ*i) return null;            // la cuota no cubre ni el interes
+  let m=0;
+  while(sQ>0.005 && m<1200){ sQ -= (c - sQ*i); m++; }
+  return m;
+}
+// Saldo en USD tras n meses de amortizacion real.
+function saldoTrasMeses(n){
+  let sQ=getHipSaldo(); const i=getHipI(), c=getHipCuotaQ();
+  for(let k=0;k<n && sQ>0.005;k++){ sQ -= (c - sQ*i); }
+  return Math.max(sQ,0)/getTC();
+}
 function getAmortQ(){
   const x=_bx('capitalCuota',1,1e6); if(x!=null) return x;
   try{ const v=parseFloat(localStorage.getItem(AMORT_KEY)); if(isFinite(v)&&v>0) return v; }catch(e){}
+  // [FIX 7-dic-2026] el respaldo era una constante vieja (Q4,790.37). El capital de
+  // la cuota no es constante: es cuota - saldo*i, y crece cada mes. Se deriva.
+  try{
+    const d = getHipCuotaQ() - getHipSaldo()*getHipI();
+    if(isFinite(d) && d>0) return d;
+  }catch(e){}
   return AMORT_RESPALDO;
 }
 function fuenteAmort(){
@@ -1866,12 +1906,21 @@ function calcRitmo(){
 
   const gMensual = Math.pow(tw, 1/rs.length) - 1;   // compuesto, no mediana
   const aporteMes = aportado/rs.length;
+  // [FIX 7-dic-2026] amortizacion real y techo: la hipoteca se extingue sola.
+  const topeHip = mesesHipSola();
   const proyectar = (g, ap) => {
-    let v=hoy, s=saldoUsdHoy, m=0; const amort=getAmortQ()/getTC();
-    while(v < s && m < 600){ v=v*(1+g)+ap; s=Math.max(s-amort,0); m++; }
+    let v=hoy, sQ=getHipSaldo(), m=0; const i=getHipI(), c=getHipCuotaQ(), tc=getTC();
+    while(m < 600){
+      if(sQ <= 0.005){ const fx=new Date(); fx.setMonth(fx.getMonth()+m);
+                       return {meses:m, fecha:fx, porCuotas:true}; }  // se pago sola
+      if(v >= sQ/tc) break;                       // la cartera alcanza el saldo
+      v = v*(1+g) + ap;
+      sQ -= (c - sQ*i);
+      m++;
+    }
     if(m>=600) return null;
     const f=new Date(); f.setMonth(f.getMonth()+m);
-    return {meses:m, fecha:f};
+    return {meses:m, fecha:f, porCuotas:false, tope:topeHip};
   };
   const conAporte = proyectar(gMensual, aporteMes);
   const sinAp     = proyectar(gMensual, 0);
@@ -2965,27 +3014,40 @@ tr.tot td{font-weight:700;border-top:2px solid #e5e7eb;border-bottom:none;backgr
       y ninguno solo es rapido [DECISION JP 14-oct-2026]. */
    +(function(){
       const amortM = getAmortQ()/TC;
+      // [FIX 7-dic-2026 · detectado por JP] Antes restaba capital FIJO cada mes y el
+      // plazo salia 170 cuotas en vez de 118: por eso "si dejas de aportar" daba
+      // marzo 2041, cuando la hipoteca ya estaba muerta desde octubre 2036.
+      // Ahora amortiza de verdad y devuelve POR QUE termino cada escenario.
+      const TOPE = mesesHipSola();        // la hipoteca se extingue sola aqui
       const mesesPara=(g,d)=>{
-        let v=tot, sa=saldoUsd, k=0;
-        while(v<sa && k<600){ v=v*(1+g)+d; sa=Math.max(sa-amortM,0); k++; }
-        return k<600?k:null;
+        let v=tot, sQ=getHipSaldo(), k=0; const i=getHipI(), c=getHipCuotaQ();
+        while(k<600){
+          // El orden importa: si ya no queda deuda, que la cartera "supere" cero
+          // no es que la haya cubierto. Primero se pregunta si el plazo se acabo.
+          if(sQ <= 0.005) return {m:k, cubierta:false};   // la pagaron las cuotas
+          if(v >= sQ/TC)  return {m:k, cubierta:true};
+          v=v*(1+g)+d; sQ -= (c - sQ*i); k++;
+        }
+        return {m:null, cubierta:false};
       };
       if(!ritmo || ritmo.twr==null) return '';
       const g=ritmo.gMensual, ap=ritmo.aporteMes;
+      const e1=mesesPara(g,ap), e2=mesesPara(0,ap), e3=mesesPara(g,0);
       const esc=[
-        {t:'Como vas',   s:(g*100).toFixed(2)+'% al mes de mercado + '+fu(ap)+' de aporte', m:mesesPara(g,ap),  pri:true},
-        {t:'Si el mercado se detiene', s:'0% de mercado · solo tu aporte', m:mesesPara(0,ap),  pri:false},
-        {t:'Si dejas de aportar',      s:(g*100).toFixed(2)+'% al mes · sin meter un peso más', m:mesesPara(g,0), pri:false}
+        {t:'Como vas',   s:(g*100).toFixed(2)+'% al mes de mercado + '+fu(ap)+' de aporte', r:e1, pri:true},
+        {t:'Si el mercado se detiene', s:'0% de mercado · solo tu aporte', r:e2, pri:false},
+        {t:'Si dejas de aportar',      s:(g*100).toFixed(2)+'% al mes · sin meter un peso más', r:e3, pri:false}
       ];
       const fFe=m=>{ if(m===null) return '—'; const f=new Date(); f.setMonth(f.getMonth()+m);
         return MES[f.getMonth()]+' '+f.getFullYear(); };
-      const mx=Math.max.apply(null,esc.map(e=>e.m===null?600:e.m));
+      const mx=Math.max.apply(null,esc.map(e=>e.r.m===null?600:e.r.m));
       const fila=e=>'<tr'+(e.pri?' style="background:#f0f9ff"':'')+'>'
-        +'<td><b>'+e.t+'</b><span class="s2">'+e.s+'</span></td>'
+        +'<td><b>'+e.t+'</b><span class="s2">'+e.s+'</span>'
+        +(e.r.m!==null&&!e.r.cubierta?'<span class="s2" style="color:#b45309">la cartera no alcanza: la cierran las cuotas</span>':'')+'</td>'
         +'<td class="r mono" style="font-weight:700;font-size:'+(e.pri?'15px':'12px')
-        +';color:'+(e.pri?'#0c4a6e':'#6b7280')+'">'+(e.m===null?'+50 años':(e.m+' meses'))+'</td>'
-        +'<td class="r mono mu" style="width:78px">'+fFe(e.m)+'</td>'
-        +'<td style="width:150px">'+bar((e.m===null?600:e.m)/mx*100, e.pri?'#0284c7':'#cbd5e1', 8)+'</td></tr>';
+        +';color:'+(e.pri?'#0c4a6e':'#6b7280')+'">'+(e.r.m===null?'+50 años':(e.r.m+' meses'))+'</td>'
+        +'<td class="r mono mu" style="width:78px">'+fFe(e.r.m)+'</td>'
+        +'<td style="width:150px">'+bar((e.r.m===null?600:e.r.m)/mx*100, e.pri?'#0284c7':(e.r.cubierta?'#cbd5e1':'#fcd34d'), 8)+'</td></tr>';
       const mitad=mesesPara(g/2,ap);
       return '<div class="sec"><div class="st"><span>Cuánto falta</span>'
         +'<span class="n">para que la cartera cubra el saldo</span></div>'
@@ -2994,8 +3056,14 @@ tr.tot td{font-weight:700;border-top:2px solid #e5e7eb;border-bottom:none;backgr
         +'Ninguna de las dos sola llega rápido.</div>'
         +'<table><tbody>'+esc.map(fila).join('')+'</tbody></table>'
         +'<div class="nt">La barra es el tiempo, no el progreso: más corta es mejor. '
-        +'Falta '+fu(Math.max(saldoUsd-tot,0))+' y el saldo baja '+fu(amortM)+' de capital cada mes por la cuota, '
-        +'así que una parte se cierra sola.</div>'
+        +'Falta '+fu(Math.max(saldoUsd-tot,0))+' y el saldo baja '+fu(amortM)+' de capital este mes por la cuota '
+        +'(esa parte crece cada mes, porque el interés baja), así que una parte se cierra sola.</div>'
+        +'<div class="nt" style="border-left:3px solid #b45309;padding-left:8px"><b>El techo son '
+        +(TOPE!=null?TOPE+' cuotas ('+fFe(TOPE)+')':'—')+'.</b> '
+        +'Ahí la hipoteca se extingue sola, pagándola nada más con la cuota mensual y sin un abono. '
+        +'Ningún escenario puede pasar de esa fecha: después no queda deuda que cubrir. '
+        +'Las filas en ámbar son las que llegan ahí sin que la cartera alcance el saldo — '
+        +'no es que el portafolio la pague, es que se acabó el plazo.</div>'
         +'<div class="nt"><b>Por qué puede fallar.</b> «Como vas» extiende '+ritmo.meses+' meses medidos, '
         +(ritmo.meses-ritmo.negativos)+' de ellos positivos y '+ritmo.negativos
         +' de hasta −'+Math.abs(ritmo.peorMes*100).toFixed(0)+'%. '

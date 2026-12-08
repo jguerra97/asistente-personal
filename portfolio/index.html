@@ -806,8 +806,34 @@ const L2=[
   // Tesis declarada: "activo sólido por viejo". ATH $4,955 (ago-2025), hoy -71.0%.
   // [PENDIENTE §5.5] invalidación de tesis sin escribir.
   // §4.10 DISTANCIA: espacio 3.45x al ATH x captura 3.7% de cartera = 1.28 puntos de cobertura.
-  {id:'ethereum', tick:'ETH', name:'Ethereum', col:'#627eea',ico:'Ξ',qty:0.52848, entry:1436.1094, target:4955.00, price:1437.8,
-   note:'Comprado 6-dic-2026 a $1,436.11 · ATH $4,955 ago-2025, hoy -71% · la antigüedad es filtro contra el cero (§11.2), no tesis de recuperación · ETF spot con salidas de $1.37B · Glamsterdam retrasado · pq-devnet-2 (8-dic) es testnet sin fecha de mainnet · la oferta volvió a crecer al frenarse la quema'},
+  // ── HISTORIA DE LA POSICION (no borrar: es el registro de decisiones) ──
+  // 6-dic-2026  Abrio ETH: 0.52848 a $1,436.11 = $758.96, del apartado de Q11,358.60.
+  // 7-dic 12:09 Roto BTC->ETH: vendio 0.01127097 BTC (25% del stack DCA) por $536.08
+  //             y compro 0.3646 ETH a $1,470.32. Posicion quedo en 0.89308.
+  // 7-dic 22:00 CERRO ETH y roto a NEAR. Razon: DefiLlama (independiente) mostro que
+  //             NEAR devuelve 0.77% anual al tenedor via recompras ($20.4M/ano sobre
+  //             $2.65B) contra 0.018% de ETH via quema. 43x mas, en proporcion.
+  //             El motor de ETH esta roto desde Dencun: emision neta +0.23%/ano,
+  //             quema en minimos, deflacionario solo arriba de 16 gwei.
+  //             La tesis ETH/BTC (ratio 0.0311) se abandona SIN haberse invalidado.
+  //
+  // ── NEAR · abierta 7-dic-2026 ──────────────────────────────────────────
+  // Tesis: el token SI cobra el negocio. Intents factura $4,037M mensuales de volumen
+  // con take rate 0.180%; NEAR captura 23.1% de esos fees y lo usa en recompras de
+  // mercado abierto. Volumen anualizado $48,400M. [DATO DefiLlama 7-dic-2026]
+  //
+  // INVALIDACION [la primera con numero y fuente publica de toda la cartera]:
+  //   Si el volumen mensual de Intents cae bajo $2,000M sostenido, el motor se apago.
+  //   Verificable en defillama.com/protocol/near-intents en cada corte.
+  //
+  // RIESGO PRINCIPAL, dicho de frente:
+  //   NEAR a $20.37 son ~$26,700M de mcap contra un pico real de ~$9,000M, porque el
+  //   supply paso de ~440M (ene-2022) a 1,307M. Su ATH de PRECIO no es su ATH de VALOR:
+  //   exige 3.0x su maxima capitalizacion historica. Por §4.8 es lo mismo que le
+  //   senalamos a HYPE. Y el volumen de Intents no tiene foso: es ruteo y arbitraje,
+  //   migra en semanas si alguien cotiza mejor. Un stablecoin en Ethereum no migra.
+  {id:'near', tick:'NEAR', name:'NEAR Protocol', col:'#00ec97',ico:'N',qty:651.72, entry:2.03, target:20.37, price:2.03,
+   note:'Abierta 7-dic-2026 rotando desde ETH · ATH $20.37 (16-ene-2022), hoy -90% · recompras 0.77% anual al tenedor, 43x lo que devuelve ETH · Intents $48,400M anualizados, take rate 0.180%, captura 23.1% de fees [DefiLlama] · supply 1,307M vs 440M en su ATH: el precio de ATH exige 3.0x su pico de mcap · invalidacion: Intents bajo $2,000M/mes sostenido'},
 ];
 // ── L3 · APUESTAS ASIMÉTRICAS ──────────────────────────────────
 const L3=[
@@ -831,7 +857,12 @@ const BROKER=[
   // el input manual por si el feed del tokenizado se despega del precio de tu plataforma.
   {tick:'MSTRX',id:'microstrategy-xstock',editable:true,name:'MicroStrategy (tokenizado)',col:'#e8a020',ico:'M',qty:25.8, entry:150.0198, price:62.22,   strat:'exit', sl:'Hold · triggers documentados',  note:'25.8 unidades · prom $150.02 · -58.5% · la mayor pérdida en dólares de la cartera ($2,265.08 = 47% de toda la pérdida) · sigue a MSTR casi 1:1 (MSTR cerró $64.40 el 4-dic-2026, descuento 3.4%) · mNAV 1.12, el trigger de compra >1.2x no está activo · MSTR acumula ~$23,000M de pérdida no realizada en su BTC'},
   {tick:'NVDAX',id:'nvidia-xstock',editable:true,name:'NVIDIA (tokenizado)',col:'#76b900',ico:'N',qty:1.078, entry:149.6289, price:139.46, strat:'exit', sl:'Sin tier definido',  note:'[NUEVO en el tracker 7-dic-2026] 1.078 unidades · prom $149.63 · -6.8% · [PENDIENTE] sin tier: no aporta a la proyección hasta que lo definas'},
-  {tick:'BTC', id:'bitcoin', name:'Bitcoin (Lava+DCA)', col:'#f7931a',ico:'₿',qty:0.14798116,entry:46378.11,  price:46373.40,   strat:'dca',  sl:'DCA perpetuo',   note:'Colchón LF · DCA · entrada promedio $46,378.11 · hoy $46,373.40: prácticamente en costo tras haber estado -12.4%'},
+  // [7-dic-2026] 0.14798116 -> 0.13671019 tras vender 25% del stack DCA.
+  // [PENDIENTE] el costo depende de como descuente la plataforma: por lote especifico
+  // (vendio el DCA a ~$63,971) el promedio baja a $44,927.70; por costo promedio
+  // queda en $46,378.14. Aqui va el de lote especifico, que es lo que JP ejecuto.
+  // Verificar contra la app en el proximo corte.
+  {tick:'BTC', id:'bitcoin', name:'Bitcoin (Lava+DCA)', col:'#f7931a',ico:'₿',qty:0.13671019,entry:44927.70,  price:47562.50,   strat:'dca',  sl:'DCA perpetuo',   note:'Colchón LF · DCA · entrada promedio $46,378.11 · hoy $46,373.40: prácticamente en costo tras haber estado -12.4%'},
 ];
 
 // ── APALANCADAS · NO SPOT · solo registro ──────────────────────
@@ -3284,11 +3315,9 @@ const ACC_META_COLORS = {
   'RENDER': {label:'tokens', color:'#ff4d4d'},
   'MSTRX':  {label:'unidades', color:'#e8a020'},
   'PYTH': {label:'tokens', color:'#7c3aed'},
-  // [DECISION JP 7-dic-2026] ETH entra a la meta como activo del motor, no como satelite.
-  // "suma a todo, a la meta, al calculo a todo... es un activo al que le vamos a meter".
-  // Efecto consciente: metaPorActivo pasa de 84,300.47/5 a /6, de $16,860.09 a $14,050.08,
-  // y la meta de tokens de los otros cinco baja 16.7%.
-  'ETH':    {label:'tokens', color:'#627eea'},
+  // [7-dic-2026] NEAR hereda el lugar que ETH tomo esta manana. Siguen siendo 6 claves,
+  // asi que metaPorActivo no se mueve: $14,050.08 por activo.
+  'NEAR':   {label:'tokens', color:'#00ec97'},
 };
 
 // ── PROYECCIÓN A META — TRANCHES Y TRAILING (HARDCODED v2.1) ───
@@ -3310,10 +3339,10 @@ const TRANCHES_DEFAULT = {
   // Desde $64.40: T1 3.1x · T2 5.4x · T3 7.8x · T4 11.6x. El ATH de MSTR (~$537) queda
   // entre T3 y T4, así que T1 y T2 no exigen máximos nuevos.
   'MSTRX':  { t1: {pct:20, px:200.0},  t2: {pct:25, px:350.0},  t3: {pct:30, px:500.0},  trailing: {pct:25, px:750.00}, moon: null   },
-  // [PROPUESTA 7-dic-2026 · NO confirmada por JP] ETH. Editable en la pestaña TIERS.
-  // Lógica: t1 en la MA200 ($2,100), t2 intermedio, t3 en el ATH ($4,955), trailing arriba.
-  // 25% hold permanente, igual que el criterio de BTC pero más chico.
-  'ETH':    { t1: {pct:20, px:2100},   t2: {pct:25, px:3000},   t3: {pct:30, px:4955},   trailing: {pct:25, px:8000},   moon: null   },
+  // [PROPUESTA 7-dic-2026 · NO confirmada por JP] NEAR. Editable en la pestaña TIERS.
+  // Lógica: t3 en su ATH ($20.37); t1 y t2 escalonados debajo; trailing arriba del ATH.
+  // Ojo: t3 ya exige 3.0x su pico de mcap, no solo volver a su precio máximo.
+  'NEAR':   { t1: {pct:20, px:6.00},   t2: {pct:25, px:10.00},  t3: {pct:30, px:20.37},  trailing: {pct:25, px:35.00},  moon: null   },
   'PYTH': { t1: {pct:15, px:0.10},  t2: {pct:20, px:0.30},   t3: {pct:30, px:0.80},   trailing: {pct:20, px:2.50}, moon: {pct:15, px:5.00} },
   'LCX':    { t1: {pct:20, px:0.496},  t2: {pct:45, px:1.190},  t3: {pct:35, px:1.240},  trailing: null, moon: null },
   // POPCAT: vende 60% en dos niveles, el 40% restante corre sin techo.
